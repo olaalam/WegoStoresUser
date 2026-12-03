@@ -5,8 +5,6 @@ import { api, getErrorMessage } from '@/lib/axios'
 import { resolveSubdomain } from '@/lib/tenant'
 import { useLocaleStore } from '@/stores/useLocaleStore'
 
-const ALLOW_FALLBACK = import.meta.env.VITE_ENABLE_API_FALLBACK === 'true'
-
 /**
  * Reusable GET hook built on TanStack Query + Axios.
  * Scopes queryKey by active `subdomain` and `lang` for wildcard multi-tenant isolation.
@@ -18,8 +16,6 @@ export function useGet({
   params,
   headers,
   enabled = true,
-  fallbackData,
-  allowStaticFallback = false,
   showErrorToast = false,
   errorMessage,
   onError,
@@ -47,9 +43,6 @@ export function useGet({
         const status = error?.response?.status
         if (error?.code === 'ERR_CANCELED' || status === 402 || status === 403) {
           throw error
-        }
-        if ((ALLOW_FALLBACK || allowStaticFallback) && fallbackData !== undefined) {
-          return typeof fallbackData === 'function' ? fallbackData(error) : fallbackData
         }
         throw error
       }

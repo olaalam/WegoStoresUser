@@ -5,14 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useGet } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
-import { FALLBACK_CMS_PAGES } from '@/lib/fallbackData'
 
 export function DynamicCmsPage({ slug }) {
   const { data: page, isLoading } = useGet({
     queryKey: ['cms-page', slug],
     url: ENDPOINTS.pages.bySlug(slug),
-    fallbackData: FALLBACK_CMS_PAGES[slug],
-    allowStaticFallback: true,
     enabled: Boolean(slug),
   })
 

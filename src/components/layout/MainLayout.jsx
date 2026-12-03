@@ -24,7 +24,15 @@ export function MainLayout() {
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-5 lg:px-8">
           <div className="space-y-3 lg:col-span-2">
             <Link to="/" className="flex items-center gap-2 font-bold">
-              <Store className="size-5 text-primary" />
+              {siteConfig?.logo ? (
+                <img
+                  src={siteConfig.logo}
+                  alt={siteConfig.storeName}
+                  className="size-9 rounded-md object-contain"
+                />
+              ) : (
+                <Store className="size-5 text-primary" />
+              )}
               <span className="text-lg">{siteConfig?.storeName || 'WegoStores'}</span>
             </Link>
             <p className="max-w-sm text-sm text-muted-foreground">{footer?.description}</p>
@@ -32,7 +40,18 @@ export function MainLayout() {
               <div className="space-y-1 text-xs text-muted-foreground">
                 <p>{footer.contact.email}</p>
                 <p>{footer.contact.phone}</p>
-                <p>{footer.contact.address}</p>
+                {footer.contact.mapUrl ? (
+                  <a
+                    href={footer.contact.mapUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block hover:text-primary hover:underline"
+                  >
+                    {footer.contact.address}
+                  </a>
+                ) : (
+                  <p>{footer.contact.address}</p>
+                )}
               </div>
             )}
           </div>

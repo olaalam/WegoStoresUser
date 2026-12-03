@@ -20,11 +20,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useGet } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
 import {
-  FALLBACK_BRANDS_RESPONSE,
-  FALLBACK_CATEGORIES_RESPONSE,
-  FALLBACK_PRODUCTS_RESPONSE,
-} from '@/lib/fallbackData'
-import {
   normalizeCategoryList,
   normalizeProductList,
   parseLocalizedText,
@@ -172,7 +167,6 @@ export function CategoriesGridSection({ data }) {
     queryKey: ['home-categories'],
     url: ENDPOINTS.storefront.categories,
     params: { page: 1, limit: 8 },
-    fallbackData: FALLBACK_CATEGORIES_RESPONSE,
   })
 
   const categories = useMemo(
@@ -234,7 +228,6 @@ export function ProductsFeedSection({ data, endpoint, queryKey, defaultTitle, ba
     queryKey: [queryKey],
     url: endpoint,
     params: { page: 1, limit: 8 },
-    fallbackData: FALLBACK_PRODUCTS_RESPONSE,
   })
 
   const products = useMemo(
@@ -287,7 +280,6 @@ export function BrandsStripSection({ data }) {
     queryKey: ['home-brands'],
     url: ENDPOINTS.storefront.brands,
     params: { page: 1, limit: 8 },
-    fallbackData: FALLBACK_BRANDS_RESPONSE,
   })
 
   const brands = brandsResponse?.brands || []
@@ -381,6 +373,28 @@ export function DynamicSectionRenderer({ sections = [] }) {
               endpoint={ENDPOINTS.products.list}
               queryKey="home-products"
               defaultTitle={lang === 'ar' ? 'أحدث المنتجات' : 'Latest Products'}
+            />
+          )
+        }
+        if (key === 'best_seller' || key === 'best_sellers') {
+          return (
+            <ProductsFeedSection
+              key={section.id ?? idx}
+              data={section.data}
+              endpoint={ENDPOINTS.products.bestSeller}
+              queryKey="home-best-sellers"
+              defaultTitle={lang === 'ar' ? 'الأكثر مبيعاً' : 'Best Sellers'}
+            />
+          )
+        }
+        if (key === 'featured_products' || key === 'product_featured') {
+          return (
+            <ProductsFeedSection
+              key={section.id ?? idx}
+              data={section.data}
+              endpoint={ENDPOINTS.products.featured}
+              queryKey="home-featured-products"
+              defaultTitle={lang === 'ar' ? 'المنتجات المميزة' : 'Featured Products'}
             />
           )
         }

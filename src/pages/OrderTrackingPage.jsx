@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, Clock, PackageCheck, Search, Truck } from 'lucide-react'
+import { CheckCircle2, Clock, PackageCheck, Search, Star, Truck } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -7,27 +7,82 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useGet } from '@/hooks'
+import { Textarea } from '@/components/ui/textarea'
+import { useGet, useMutation } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
-import { FALLBACK_DEMO_ORDER } from '@/lib/fallbackData'
 import { formatPrice } from '@/lib/formatters'
+import { useAuthStore } from '@/stores/useAuthStore'
 
 export function OrderTrackingPage() {
   const { orderNumber: routeOrderNumber } = useParams()
   const navigate = useNavigate()
-  const [inputOrder, setInputOrder] = useState(routeOrderNumber || 'ORD-1001')
-  const [activeOrderNumber, setActiveOrderNumber] = useState(routeOrderNumber || 'ORD-1001')
+  const token = useAuthStore((state) => state.token)
+  const [inputOrder, setInputOrder] = useState(routeOrderNumber || '')
+  const [activeOrderNumber, setActiveOrderNumber] = useState(routeOrderNumber || '')
+  const [selectedRating, setSelectedRating] = useState(0)
+  const [ratingComment, setRatingComment] = useState('')
 
-  const { data: order, isLoading, isError } = useGet({
+  const customerOrderQuery = useGet({
+    queryKey: ['customer-order', activeOrderNumber],
+    url: ENDPOINTS.orders.detail(activeOrderNumber),
+    enabled: Boolean(token && activeOrderNumber),
+  })
+
+  const guestTrackingQuery = useGet({
     queryKey: ['order-tracking', activeOrderNumber],
     url: ENDPOINTS.orders.track(activeOrderNumber),
-    enabled: Boolean(activeOrderNumber),
-    allowStaticFallback: true,
-    fallbackData:
-      activeOrderNumber.toUpperCase() === 'ORD-1001'
-        ? FALLBACK_DEMO_ORDER
-        : { ...FALLBACK_DEMO_ORDER, orderNumber: activeOrderNumber },
+    enabled: Boolean(!token && activeOrderNumber),
   })
+
+  const isLoading = token ? customerOrderQuery.isLoading : guestTrackingQuery.isLoading
+  const isError = token ? customerOrderQuery.isError : guestTrackingQuery.isError
+  const order = token ? customerOrderQuery.data?.order : guestTrackingQuery.data
+  const existingRating = order?.rate != null ? Number(order.rate) : null
+  const existingComment = order?.comment || ''
+  const ratingValue = existingRating || selectedRating
+
+  const rateOrderMutation = useMutation({
+    url: ENDPOINTS.orders.rate,
+    method: 'post',
+    invalidateKeys: [
+      ['orders'],
+      ['customer-order', activeOrderNumber],
+    ],
+    successMessage: 'Order rated successfully',
+  })
+  const displayOrder = token && order
+    ? {
+        ...order,
+        orderNumber: order.order_number,
+        carrier: order.shiping || 'Standard courier',
+        trackingCode: order.shipping_tracking_number,
+        status: order.status,
+        shippingAddress: {
+          fullName: order.customer_name,
+          address: [
+            order.address?.building_num,
+            order.address?.street,
+            order.address?.address,
+          ].filter(Boolean).join(', '),
+          city: order.address?.city?.name,
+          zone: order.address?.zone?.name,
+          mapUrl: order.address?.map_url,
+        },
+        items: (order.products || []).map((item) => ({
+          id: item.id,
+          title: item.name,
+          quantity: item.quantity,
+          price: item.final_price,
+        })),
+        final_price: order.final_price,
+        steps: [
+          { key: 'pending', label: 'Order placed', completed: true, current: order.status === 'pending' },
+          { key: 'approve', label: 'Order approved', completed: order.status !== 'pending' && order.status !== 'reject' && order.status !== 'canceled', current: order.status === 'approve' },
+          { key: 'shipping', label: 'Out for delivery', completed: order.status === 'delivered' || order.shiping_status === 'delivered', current: order.status === 'out_for_deliver' || order.shiping_status === 'out_for_delivery' || order.shiping_status === 'out_for_deliver' },
+          { key: 'delivered', label: 'Delivered', completed: order.status === 'delivered' || order.shiping_status === 'delivered', current: order.status === 'delivered' || order.shiping_status === 'delivered' },
+        ],
+      }
+    : order
 
   const handleTrackSubmit = (e) => {
     e.preventDefault()
@@ -46,8 +101,7 @@ export function OrderTrackingPage() {
         </Badge>
         <h1 className="text-3xl font-bold tracking-tight">Track Your Order</h1>
         <p className="text-sm text-muted-foreground">
-          Enter your order number (try <code className="rounded bg-muted px-1.5 py-0.5">ORD-1001</code>)
-          to fetch live fulfillment progress from the backend.
+          Enter your order number to fetch live fulfillment progress from the backend.
         </p>
       </div>
 
@@ -59,7 +113,7 @@ export function OrderTrackingPage() {
               <Input
                 value={inputOrder}
                 onChange={(e) => setInputOrder(e.target.value)}
-                placeholder="Enter order number (e.g. ORD-1001)"
+                placeholder="Enter order number"
                 className="pl-9"
               />
             </div>
@@ -81,22 +135,22 @@ export function OrderTrackingPage() {
         </Card>
       )}
 
-      {!isLoading && !isError && order && (
+      {!isLoading && !isError && displayOrder && (
         <div className="grid gap-6 md:grid-cols-3">
           <Card className="md:col-span-2">
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <CardTitle>Order {order.orderNumber}</CardTitle>
+                  <CardTitle>Order {displayOrder.orderNumber}</CardTitle>
                   <CardDescription>
-                    Carrier: {order.carrier} • Tracking: {order.trackingCode}
+                    Carrier: {displayOrder.carrier} • Tracking: {displayOrder.trackingCode || 'Pending'}
                   </CardDescription>
                 </div>
-                <Badge className="capitalize">{order.status}</Badge>
+                <Badge className="capitalize">{displayOrder.status}</Badge>
               </div>
             </CardHeader>
             <CardContent className="space-y-5">
-              {(order.steps || []).map((step, idx) => (
+              {(displayOrder.steps || []).map((step, idx) => (
                 <div key={step.key ?? idx} className="flex items-start gap-3">
                   <div className="mt-0.5">
                     {step.completed ? (
@@ -126,19 +180,29 @@ export function OrderTrackingPage() {
             <CardContent className="space-y-4 text-sm">
               <div className="space-y-1 text-muted-foreground">
                 <p className="font-medium text-foreground">
-                  {order.shippingAddress?.fullName}
+                  {displayOrder.shippingAddress?.fullName}
                 </p>
-                <p>{order.shippingAddress?.address}</p>
-                <p>{order.shippingAddress?.city}</p>
+                <p>{displayOrder.shippingAddress?.address}</p>
+                <p>{[displayOrder.shippingAddress?.zone, displayOrder.shippingAddress?.city].filter(Boolean).join(', ')}</p>
+                {displayOrder.shippingAddress?.mapUrl && (
+                  <a
+                    href={displayOrder.shippingAddress.mapUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-medium text-primary underline"
+                  >
+                    Open in Google Maps
+                  </a>
+                )}
                 <p className="pt-1 text-xs">
-                  Estimated Delivery: <strong>{order.estimatedDelivery}</strong>
+                  Shipping status: <strong>{displayOrder.shiping_status || 'Pending'}</strong>
                 </p>
               </div>
 
               <Separator />
 
               <div className="space-y-2">
-                {(order.items || []).map((item) => (
+                {(displayOrder.items || []).map((item) => (
                   <div key={item.id} className="flex justify-between gap-2 text-xs">
                     <span className="line-clamp-1 text-muted-foreground">
                       {item.quantity}x {item.title}
@@ -152,10 +216,75 @@ export function OrderTrackingPage() {
 
               <div className="flex justify-between font-bold">
                 <span>Total</span>
-                <span>{formatPrice(order.final_price ?? order.total)}</span>
+                <span>{formatPrice(displayOrder.final_price ?? displayOrder.total)}</span>
               </div>
             </CardContent>
           </Card>
+
+          {token && displayOrder.status === 'delivered' && (
+            <Card className="md:col-span-3">
+              <CardHeader>
+                <CardTitle className="text-base">
+                  {existingRating ? 'Your rating' : 'Rate this order'}
+                </CardTitle>
+                <CardDescription>
+                  {existingRating
+                    ? 'This delivered order has already been rated.'
+                    : 'Choose a rating from 1 to 5 and optionally add a comment.'}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-1" aria-label="Order rating">
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      disabled={Boolean(existingRating) || rateOrderMutation.isPending}
+                      onClick={() => setSelectedRating(value)}
+                      className="rounded-sm p-1 disabled:cursor-not-allowed"
+                      aria-label={`Rate ${value} out of 5`}
+                    >
+                      <Star
+                        className={`size-6 ${
+                          value <= ratingValue
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'text-muted-foreground'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+
+                {existingRating ? (
+                  existingComment && (
+                    <p className="rounded-lg border bg-muted/30 p-3 text-sm">
+                      {existingComment}
+                    </p>
+                  )
+                ) : (
+                  <>
+                    <Textarea
+                      value={ratingComment}
+                      onChange={(event) => setRatingComment(event.target.value)}
+                      placeholder="Share your experience (optional)"
+                    />
+                    <Button
+                      disabled={ratingValue === 0 || rateOrderMutation.isPending}
+                      onClick={() =>
+                        rateOrderMutation.mutate({
+                          order_id: order.id,
+                          rate: ratingValue,
+                          comment: ratingComment.trim() || null,
+                        })
+                      }
+                    >
+                      {rateOrderMutation.isPending ? 'Submitting...' : 'Submit rating'}
+                    </Button>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
     </div>

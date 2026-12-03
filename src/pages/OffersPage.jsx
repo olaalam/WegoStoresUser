@@ -7,7 +7,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useGet } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
-import { FALLBACK_PRODUCTS_RESPONSE } from '@/lib/fallbackData'
 import { normalizeProductList } from '@/lib/normalizers'
 
 export function OffersPage() {
@@ -18,14 +17,12 @@ export function OffersPage() {
     queryKey: ['offers-flash-discounts', flashPage],
     url: ENDPOINTS.products.flashDiscounts,
     params: { page: flashPage, limit: 12 },
-    fallbackData: FALLBACK_PRODUCTS_RESPONSE,
   })
 
   const { data: discountData, isLoading: discountLoading } = useGet({
     queryKey: ['offers-discounts', discountPage],
     url: ENDPOINTS.products.discounts,
     params: { page: discountPage, limit: 12 },
-    fallbackData: FALLBACK_PRODUCTS_RESPONSE,
   })
 
   const flashProducts = useMemo(() => normalizeProductList(flashData), [flashData])

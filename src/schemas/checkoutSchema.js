@@ -25,8 +25,10 @@ export const addressSchema = z.object({
 })
 
 export const contactSchema = z.object({
-  name: z.string().min(2, 'Your name is required'),
+  f_name: z.string().min(1, 'First name is required').max(255),
+  l_name: z.string().min(1, 'Last name is required').max(255),
+  phone: z.string().min(1, 'Phone number is required').max(50),
   email: z.string().email('Enter a valid email address'),
-  subject: z.string().min(3, 'Subject is required'),
-  message: z.string().min(10, 'Message must be at least 10 characters'),
+  title: z.string().min(1, 'Subject is required').max(255),
+  message: z.string().min(1, 'Message is required'),
 })

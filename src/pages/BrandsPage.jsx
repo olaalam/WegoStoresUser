@@ -8,17 +8,18 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useGet } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
-import { FALLBACK_BRANDS_RESPONSE } from '@/lib/fallbackData'
 
 export function BrandsPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [featuredOnly, setFeaturedOnly] = useState(false)
 
   const { data, isLoading } = useGet({
-    queryKey: ['brands', page],
-    url: ENDPOINTS.storefront.brands,
+    queryKey: ['brands', page, featuredOnly ? 'featured' : 'all'],
+    url: featuredOnly
+      ? ENDPOINTS.storefront.featuredBrands
+      : ENDPOINTS.storefront.brands,
     params: { page, limit: 12 },
-    fallbackData: FALLBACK_BRANDS_RESPONSE,
   })
 
   const pagination = data?.pagination
@@ -53,6 +54,16 @@ export function BrandsPage() {
             className="pl-9"
           />
         </div>
+        <Button
+          variant={featuredOnly ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => {
+            setFeaturedOnly((value) => !value)
+            setPage(1)
+          }}
+        >
+          {featuredOnly ? 'Showing Featured' : 'Featured Brands'}
+        </Button>
       </div>
 
       {isLoading ? (

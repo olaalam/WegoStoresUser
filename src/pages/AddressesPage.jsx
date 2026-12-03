@@ -12,7 +12,6 @@ import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useGet, useMutation } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
-import { FALLBACK_CITIES, FALLBACK_ZONES } from '@/lib/fallbackData'
 import { addressSchema } from '@/schemas/checkoutSchema'
 import { useAuthStore } from '@/stores/useAuthStore'
 
@@ -24,13 +23,11 @@ export function AddressesPage() {
     queryKey: ['addresses'],
     url: ENDPOINTS.addresses.list,
     enabled: Boolean(token),
-    fallbackData: { addresses: [], pagination: { total: 0, page: 1, limit: 10, totalPages: 1 } },
   })
 
   const { data: citiesRes } = useGet({
     queryKey: ['cities'],
     url: ENDPOINTS.storefront.cities,
-    fallbackData: FALLBACK_CITIES,
   })
 
   const {
@@ -61,7 +58,6 @@ export function AddressesPage() {
     url: ENDPOINTS.storefront.zones,
     params: selectedCityId ? { city_id: selectedCityId } : undefined,
     enabled: Boolean(selectedCityId),
-    fallbackData: FALLBACK_ZONES,
   })
 
   const createAddress = useMutation({

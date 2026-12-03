@@ -84,21 +84,39 @@ export function Navbar() {
                   </NavLink>
                 ))}
                 {customer && (
-                  <NavLink
-                    to="/addresses"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-muted"
-                  >
-                    <MapPin className="size-4" />
-                    My Addresses
-                  </NavLink>
+                  <>
+                    <NavLink
+                      to="/orders"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-muted"
+                    >
+                      <ShoppingBag className="size-4" />
+                      My Orders
+                    </NavLink>
+                    <NavLink
+                      to="/addresses"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-muted"
+                    >
+                      <MapPin className="size-4" />
+                      My Addresses
+                    </NavLink>
+                  </>
                 )}
               </nav>
             </SheetContent>
           </Sheet>
 
           <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
-            <Store className="size-5 text-primary" />
+            {siteConfig?.logo ? (
+              <img
+                src={siteConfig.logo}
+                alt={brandTitle}
+                className="size-8 rounded-md object-contain"
+              />
+            ) : (
+              <Store className="size-5 text-primary" />
+            )}
             <span className="text-lg capitalize">{brandTitle}</span>
           </Link>
 
@@ -156,12 +174,20 @@ export function Navbar() {
           </Button>
 
           {customer && (
-            <Button variant="ghost" size="sm" asChild className="hidden md:inline-flex">
-              <Link to="/addresses" className="gap-1.5">
-                <MapPin className="size-4" />
-                <span>Addresses</span>
-              </Link>
-            </Button>
+            <>
+              <Button variant="ghost" size="sm" asChild className="hidden md:inline-flex">
+                <Link to="/orders" className="gap-1.5">
+                  <ShoppingBag className="size-4" />
+                  <span>Orders</span>
+                </Link>
+              </Button>
+              <Button variant="ghost" size="sm" asChild className="hidden md:inline-flex">
+                <Link to="/addresses" className="gap-1.5">
+                  <MapPin className="size-4" />
+                  <span>Addresses</span>
+                </Link>
+              </Button>
+            </>
           )}
 
           <Button variant="outline" size="sm" asChild>

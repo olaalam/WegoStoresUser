@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useGet } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
-import { FALLBACK_BRANDS_RESPONSE, FALLBACK_PRODUCTS_RESPONSE } from '@/lib/fallbackData'
 import { normalizeProductList } from '@/lib/normalizers'
 
 export function BrandDetailsPage() {
@@ -18,14 +17,12 @@ export function BrandDetailsPage() {
     queryKey: ['brands-lookup'],
     url: ENDPOINTS.storefront.brands,
     params: { page: 1, limit: 50 },
-    fallbackData: FALLBACK_BRANDS_RESPONSE,
   })
 
   const { data: brandProductsRes, isLoading } = useGet({
     queryKey: ['brand-products', brandId, page],
     url: ENDPOINTS.products.byBrand(brandId),
     params: { page, limit: 12 },
-    fallbackData: FALLBACK_PRODUCTS_RESPONSE,
     enabled: Boolean(brandId),
   })
 

@@ -1,5 +1,10 @@
 import axios from 'axios'
-import { clearAuthToken, getAuthToken, resolveSubdomain } from '@/lib/tenant'
+import {
+  clearAuthToken,
+  getAuthToken,
+  resolveCustomDomain,
+  resolveSubdomain,
+} from '@/lib/tenant'
 import { useLocaleStore } from '@/stores/useLocaleStore'
 import { useStoreStatusStore } from '@/stores/useStoreStatusStore'
 
@@ -12,7 +17,23 @@ export function resolveApiBaseUrl(subdomain = resolveSubdomain()) {
     DEFAULT_API_TEMPLATE
   ).trim()
 
+  const customDomain = resolveCustomDomain()
   const activeSubdomain = subdomain || 'ahmed'
+
+  if (customDomain) {
+    const sharedApiUrl = (
+      import.meta.env.VITE_API_BASE_URL ||
+      (rawTemplate.includes('{subdomain}') ? '' : rawTemplate)
+    ).trim()
+    if (sharedApiUrl) {
+      return resolveApiBaseUrlFromTemplate(sharedApiUrl)
+    }
+  }
+
+  return resolveApiBaseUrlFromTemplate(rawTemplate, activeSubdomain)
+}
+
+function resolveApiBaseUrlFromTemplate(rawTemplate, activeSubdomain = 'ahmed') {
   const interpolated = rawTemplate
     .replace(/\{subdomain\}/gi, activeSubdomain)
     .replace(/\$\{subdomain\}/gi, activeSubdomain)
@@ -45,6 +66,7 @@ export const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const subdomain = resolveSubdomain()
+  const customDomain = resolveCustomDomain()
     const token = getAuthToken()
     const lang = useLocaleStore.getState().lang || 'ar'
 
@@ -52,6 +74,8 @@ api.interceptors.request.use(
 
     if (subdomain) {
       config.headers['x-subdomain'] = subdomain
+    } else if (customDomain) {
+      config.headers['x-custom-domain'] = customDomain
     }
     config.headers.lang = lang
 

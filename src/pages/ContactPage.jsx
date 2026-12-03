@@ -24,9 +24,11 @@ export function ContactPage() {
   } = useForm({
     resolver: zodResolver(contactSchema),
     defaultValues: {
-      name: '',
+      f_name: '',
+      l_name: '',
+      phone: '',
       email: '',
-      subject: '',
+      title: '',
       message: '',
     },
   })
@@ -69,9 +71,22 @@ export function ContactPage() {
               <Phone className="mt-0.5 size-5 text-primary" />
               <div>
                 <p className="text-sm font-semibold">Phone</p>
-                <p className="text-sm text-muted-foreground">
-                  {contact?.phone || '+20 100 555 0199'}
-                </p>
+                {contact?.phone ? (
+                  <a
+                    href={
+                      /^https?:\/\//.test(contact.phone)
+                        ? contact.phone
+                        : `https://wa.me/${contact.phone.replace(/\D/g, '')}`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm text-muted-foreground hover:text-primary hover:underline"
+                  >
+                    {contact.phone}
+                  </a>
+                ) : (
+                  <p className="text-sm text-muted-foreground">+20 100 555 0199</p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -81,9 +96,20 @@ export function ContactPage() {
               <MapPin className="mt-0.5 size-5 text-primary" />
               <div>
                 <p className="text-sm font-semibold">Address</p>
-                <p className="text-sm text-muted-foreground">
-                  {contact?.address || 'Smart Village, Building B12, Giza'}
-                </p>
+                {contact?.mapUrl ? (
+                  <a
+                    href={contact.mapUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm text-muted-foreground hover:text-primary hover:underline"
+                  >
+                    {contact.address || 'Smart Village, Building B12, Giza'}
+                  </a>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {contact?.address || 'Smart Village, Building B12, Giza'}
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -114,10 +140,26 @@ export function ContactPage() {
               className="grid gap-4 sm:grid-cols-2"
             >
               <div className="space-y-1.5">
-                <Label htmlFor="name">Your Name</Label>
-                <Input id="name" {...register('name')} placeholder="Nourhan Ali" />
-                {errors.name && (
-                  <p className="text-xs text-destructive">{errors.name.message}</p>
+                <Label htmlFor="f_name">First Name</Label>
+                <Input id="f_name" {...register('f_name')} placeholder="Ahmed" />
+                {errors.f_name && (
+                  <p className="text-xs text-destructive">{errors.f_name.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="l_name">Last Name</Label>
+                <Input id="l_name" {...register('l_name')} placeholder="Ali" />
+                {errors.l_name && (
+                  <p className="text-xs text-destructive">{errors.l_name.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="phone">Phone</Label>
+                <Input id="phone" {...register('phone')} placeholder="+201012345678" />
+                {errors.phone && (
+                  <p className="text-xs text-destructive">{errors.phone.message}</p>
                 )}
               </div>
 
@@ -130,10 +172,10 @@ export function ContactPage() {
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="subject">Subject</Label>
-                <Input id="subject" {...register('subject')} placeholder="Order inquiry" />
-                {errors.subject && (
-                  <p className="text-xs text-destructive">{errors.subject.message}</p>
+                <Label htmlFor="title">Subject</Label>
+                <Input id="title" {...register('title')} placeholder="Order inquiry" />
+                {errors.title && (
+                  <p className="text-xs text-destructive">{errors.title.message}</p>
                 )}
               </div>
 

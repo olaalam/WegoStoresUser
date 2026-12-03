@@ -12,6 +12,7 @@ import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { OffersPage } from '@/pages/OffersPage'
+import { OrdersPage } from '@/pages/OrdersPage'
 import { OrderTrackingPage } from '@/pages/OrderTrackingPage'
 import { PrivacyPolicyPage } from '@/pages/PrivacyPolicyPage'
 import { ProductDetailsPage } from '@/pages/ProductDetailsPage'
@@ -46,6 +47,7 @@ export const router = createBrowserRouter([
       { path: 'card', element: <Navigate to="/cart" replace /> },
       { path: 'offers', element: <OffersPage /> },
       { path: 'checkout', element: <CheckoutPage /> },
+      { path: 'orders', element: <OrdersPage /> },
       { path: 'order-tracking', element: <OrderTrackingPage /> },
       { path: 'order-tracking/:orderNumber', element: <OrderTrackingPage /> },
 

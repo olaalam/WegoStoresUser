@@ -9,6 +9,7 @@ import {
   Minus,
   Plus,
   ShoppingCart,
+  Star,
 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { ProductCard } from '@/components/ecommerce/ProductCard'
@@ -19,21 +20,33 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCart, useGet, useMutation } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
-import { FALLBACK_PRODUCTS_RESPONSE, FALLBACK_PRODUCT_DETAIL } from '@/lib/fallbackData'
 import { formatPrice } from '@/lib/formatters'
-import { normalizeProduct, normalizeProductList } from '@/lib/normalizers'
+import { normalizeProduct } from '@/lib/normalizers'
+import { useAuthStore } from '@/stores/useAuthStore'
+
+function UpsalingProductCard({ recommendation }) {
+  const { data } = useGet({
+    queryKey: ['upsaling-product', recommendation.id],
+    url: ENDPOINTS.products.detail(recommendation.id),
+  })
+  const product = normalizeProduct(data?.product ?? data)
+
+  if (!product) return null
+  return <ProductCard product={{ ...product, name: recommendation.name || product.name }} />
+}
 
 function ProductDetailsContent({ id }) {
   const [quantity, setQuantity] = useState(1)
+  const [selectedReviewRate, setSelectedReviewRate] = useState(0)
   const [selectedAttrValues, setSelectedAttrValues] = useState({})
   const [activeVariant, setActiveVariant] = useState(null)
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true })
   const { addItem, isMutating } = useCart()
+  const token = useAuthStore((state) => state.token)
 
   const { data: detailData, isLoading, isError } = useGet({
     queryKey: ['product', id],
     url: ENDPOINTS.products.detail(id),
-    fallbackData: FALLBACK_PRODUCT_DETAIL,
     enabled: Boolean(id),
   })
 
@@ -42,21 +55,15 @@ function ProductDetailsContent({ id }) {
     [detailData],
   )
 
-  const { data: relatedData } = useGet({
-    queryKey: ['related-products'],
-    url: ENDPOINTS.products.list,
-    params: { page: 1, limit: 4 },
-    fallbackData: FALLBACK_PRODUCTS_RESPONSE,
-    enabled: Boolean(product),
+  const { data: upsalingData } = useGet({
+    queryKey: ['upsaling-products', id],
+    url: ENDPOINTS.products.upsaling(id),
+    enabled: Boolean(id),
   })
 
-  const relatedProducts = useMemo(
-    () =>
-      normalizeProductList(relatedData)
-        .filter((item) => String(item.id) !== String(product?.id))
-        .slice(0, 4),
-    [relatedData, product?.id],
-  )
+  const recommendedProducts = Array.isArray(upsalingData?.recomm_products_ids)
+    ? upsalingData.recomm_products_ids
+    : []
 
   const variantImage = activeVariant?.image
   const productImages = product?.images
@@ -82,6 +89,18 @@ function ProductDetailsContent({ id }) {
     onError: () => {
       setActiveVariant(null)
     },
+  })
+
+  const reviewMutation = useMutation({
+    url: ENDPOINTS.products.review,
+    method: 'post',
+    invalidateKeys: [
+      ['product', id],
+      ['category-products'],
+      ['brand-products'],
+      ['orders'],
+    ],
+    successMessage: 'Review submitted successfully',
   })
 
   const attributes = product?.attributes || []
@@ -130,7 +149,13 @@ function ProductDetailsContent({ id }) {
   const displayDiscount = activeVariant?.discount ?? product.discount
   const displayFinalPrice = activeVariant?.final_price ?? product.final_price
   const displayBeforeDiscount = Number(displayPrice) + Number(displayTax)
-  const displayStock = activeVariant?.quantity ?? product.stock ?? 25
+  const variantStockVisible =
+    activeVariant && Object.prototype.hasOwnProperty.call(activeVariant, 'quantity')
+  const displayStock = variantStockVisible
+    ? Number(activeVariant.quantity ?? 0)
+    : product.stockVisible
+      ? Number(product.stock ?? 0)
+      : null
 
   const selectedValuesMeta = attributes.flatMap((attr) =>
     (attr.values || []).filter((val) => val.id === selectedAttrValues[attr.id]),
@@ -219,6 +244,16 @@ function ProductDetailsContent({ id }) {
 
           <h1 className="text-3xl font-bold tracking-tight">{product.name}</h1>
 
+          {product.rate != null && Number(product.rate) > 0 && (
+            <div className="flex items-center gap-2 text-sm">
+              <div className="flex items-center gap-1 font-semibold">
+                <Star className="size-4 fill-amber-400 text-amber-400" />
+                {Number(product.rate).toFixed(1)}
+              </div>
+              <span className="text-muted-foreground">Customer rating</span>
+            </div>
+          )}
+
           <div className="space-y-1">
             <div className="flex items-baseline gap-3">
               <p className="text-2xl font-bold">{formatPrice(displayFinalPrice)}</p>
@@ -237,12 +272,25 @@ function ProductDetailsContent({ id }) {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="size-4" />
-            <span>
-              {displayStock > 0 ? `In Stock (${displayStock} available)` : 'Out of Stock'}
-            </span>
-          </div>
+          {displayStock === null ? (
+            <div className="flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
+              <CheckCircle2 className="size-4" />
+              <span>Available</span>
+            </div>
+          ) : (
+            <div
+              className={`flex items-center gap-2 text-sm ${
+                displayStock > 0
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-destructive'
+              }`}
+            >
+              <CheckCircle2 className="size-4" />
+              <span>
+                {displayStock > 0 ? `In Stock (${displayStock} available)` : 'Out of Stock'}
+              </span>
+            </div>
+          )}
 
           {attributes.length > 0 && (
             <div className="space-y-4">
@@ -320,17 +368,62 @@ function ProductDetailsContent({ id }) {
                 type="button"
                 variant="ghost"
                 size="icon"
-                onClick={() => setQuantity((q) => Math.min(displayStock || 99, q + 1))}
+                onClick={() =>
+                  setQuantity((q) =>
+                    displayStock === null ? q + 1 : Math.min(displayStock || 99, q + 1),
+                  )
+                }
                 aria-label="Increase quantity"
               >
                 <Plus className="size-4" />
               </Button>
             </div>
 
+            {token && product.can_review && (
+              <div className="space-y-3 rounded-xl border p-4">
+                <p className="text-sm font-semibold">Rate this product</p>
+                <div className="flex items-center gap-1" aria-label="Product rating">
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      disabled={reviewMutation.isPending}
+                      onClick={() => setSelectedReviewRate(value)}
+                      className="rounded-sm p-1 disabled:cursor-not-allowed"
+                      aria-label={`Rate ${value} out of 5`}
+                    >
+                      <Star
+                        className={`size-6 ${
+                          value <= selectedReviewRate
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'text-muted-foreground'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+                <Button
+                  disabled={selectedReviewRate === 0 || reviewMutation.isPending}
+                  onClick={() =>
+                    reviewMutation.mutate({
+                      product_id: product.id,
+                      rate: selectedReviewRate,
+                    })
+                  }
+                >
+                  {reviewMutation.isPending ? 'Submitting...' : 'Submit review'}
+                </Button>
+              </div>
+            )}
+
             <Button
               size="lg"
               onClick={handleAdd}
-              disabled={isMutating || displayStock <= 0 || mustChooseVariant}
+              disabled={
+                isMutating ||
+                (displayStock !== null && displayStock <= 0) ||
+                mustChooseVariant
+              }
               className="flex-1 gap-2"
             >
               <ShoppingCart className="size-4" />
@@ -340,12 +433,12 @@ function ProductDetailsContent({ id }) {
         </div>
       </div>
 
-      {relatedProducts.length > 0 && (
+      {recommendedProducts.length > 0 && (
         <section className="space-y-4">
-          <h2 className="text-2xl font-bold tracking-tight">More Products</h2>
+          <h2 className="text-2xl font-bold tracking-tight">You May Also Like</h2>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {relatedProducts.map((item) => (
-              <ProductCard key={item.id} product={item} />
+            {recommendedProducts.map((item) => (
+              <UpsalingProductCard key={item.id} recommendation={item} />
             ))}
           </div>
         </section>

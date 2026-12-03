@@ -48,6 +48,7 @@ export function normalizeProduct(raw, lang = useLocaleStore.getState().lang || '
 
   const resolvedName = parseLocalizedText(raw.names ?? raw.name ?? raw.title, lang) || 'Product'
   const resolvedDescription = parseLocalizedText(raw.descriptions ?? raw.description, lang)
+  const stockVisible = Object.prototype.hasOwnProperty.call(raw, 'stock')
 
   return {
     ...raw,
@@ -61,6 +62,8 @@ export function normalizeProduct(raw, lang = useLocaleStore.getState().lang || '
     tax,
     discount,
     final_price: finalPrice,
+    stockVisible,
+    stock: stockVisible ? Number(raw.stock ?? 0) : undefined,
     before_discount_price: beforeDiscount > finalPrice ? beforeDiscount : null,
     discountPercentage:
       beforeDiscount > 0 && discount > 0

@@ -6,9 +6,12 @@ export const ENDPOINTS = {
   storefront: {
     brands: '/brands',
     categories: '/categories',
+    featuredBrands: '/brands/featured',
+    featuredCategories: '/categories/featured',
     // Public storefront APIs. These are resolved below /api/user.
     theme: '/theme',
     sections: '/sections',
+    settings: '/settings',
     cities: '/cities',
     zones: '/zones',
     paymentMethods: '/payment_methods',
@@ -17,7 +20,11 @@ export const ENDPOINTS = {
     list: '/products',
     discounts: '/products/discounts',
     flashDiscounts: '/products/flash-discounts',
+    bestSeller: '/products/best-seller',
+    featured: '/products/product-featured',
     detail: (id) => `/products/${id}`,
+    review: '/products/review',
+    upsaling: (id) => `/products/upsaling/${encodeURIComponent(id)}`,
     variant: '/products/variant',
     byBrand: (brandId) => `/products/brand/${encodeURIComponent(brandId)}`,
   },
@@ -38,15 +45,19 @@ export const ENDPOINTS = {
   checkout: {
     submit: '/checkout',
   },
-  // Optional CMS / Order Tracking / Contact endpoints (extend on backend when ready)
+  orders: {
+    list: '/orders',
+    detail: (id) => `/orders/${encodeURIComponent(id)}`,
+    rate: '/orders/rate',
+    // Legacy public tracking endpoint. Keep for guest/order-number tracking.
+    track: (orderId) => `/orders/track/${encodeURIComponent(orderId)}`,
+  },
+  // Optional CMS / Contact endpoints (extend on backend when ready)
   pages: {
     bySlug: (slug) => `/pages/${encodeURIComponent(slug)}`,
   },
-  orders: {
-    track: (orderId) => `/orders/track/${encodeURIComponent(orderId)}`,
-  },
   contact: {
-    submit: '/contact',
+    submit: '/contacts',
   },
   site: {
     config: '/site/config',

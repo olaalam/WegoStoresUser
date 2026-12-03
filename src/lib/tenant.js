@@ -5,7 +5,7 @@ const IPV4_REGEX = /^\d{1,3}(\.\d{1,3}){3}$/
  * 1. Explicit `?subdomain=` query parameter (e.g. `http://localhost:5173/?subdomain=zara`)
  * 2. Wildcard root domain configured via `VITE_ROOT_DOMAIN` (e.g. `zara.wegostores.com`)
  * 3. Local wildcard host (e.g. `zara.localhost:5173`)
- * 4. Standard multi-label host (e.g. `zara.domain.com`, ignoring `www`)
+ * 4. Custom domains return no subdomain and use `resolveCustomDomain()`
  * 5. On local environments (`localhost` / `127.0.0.1` / Vite dev), defaults to `VITE_SUBDOMAIN` or `'ahmed'`
  */
 export function resolveSubdomain() {
@@ -35,11 +35,10 @@ export function resolveSubdomain() {
           return parts[0]
         }
       }
+    }
 
-      const parts = host.split('.')
-      if (parts.length >= 3 && parts[0] !== 'www') {
-        return parts[0]
-      }
+    if (resolveCustomDomain()) {
+      return ''
     }
 
     const isLocalHost =
@@ -54,6 +53,22 @@ export function resolveSubdomain() {
   }
 
   return envFallback || ''
+}
+
+export function resolveCustomDomain() {
+  if (typeof window === 'undefined') return ''
+
+  const host = window.location.hostname.toLowerCase().replace(/^www\./, '')
+  if (!host || IPV4_REGEX.test(host) || host === 'localhost') return ''
+
+  const rootDomain = import.meta.env.VITE_ROOT_DOMAIN?.trim().toLowerCase()
+  if (rootDomain && (host === rootDomain || host.endsWith(`.${rootDomain}`))) {
+    return ''
+  }
+  if (host.endsWith('.localhost')) return ''
+  if (IPV4_REGEX.test(host)) return ''
+
+  return host
 }
 
 export function getAuthTokenKey() {

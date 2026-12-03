@@ -1,4 +1,6 @@
 import { resolveSubdomain } from '@/lib/tenant'
+import { useGet } from './useGet'
+import { ENDPOINTS } from '@/lib/endpoints'
 import { useLocaleStore } from '@/stores/useLocaleStore'
 
 const NAV_BY_LANG = {
@@ -25,10 +27,25 @@ const NAV_BY_LANG = {
 export function useSiteConfig() {
   const lang = useLocaleStore((state) => state.lang)
   const subdomain = resolveSubdomain()
+  const settingsQuery = useGet({
+    queryKey: ['public-settings'],
+    url: ENDPOINTS.storefront.settings,
+  })
+  const settings = settingsQuery.data?.settings
+  const storeName = settings?.brand_name || subdomain || 'WegoStores'
 
   return {
     data: {
-      storeName: subdomain || 'WegoStores',
+      storeName,
+      logo: settings?.logo || null,
+      mapUrl: settings?.map_url || null,
+      socialLinks: {
+        whatsapp: settings?.whatsapp || null,
+        instagram: settings?.instagram || null,
+        tiktok: settings?.tiktok || null,
+        facebook: settings?.facebook || null,
+      },
+      reviewActive: settings?.review_active === true,
       announcementBar: {
         enabled: true,
         text:
@@ -104,13 +121,15 @@ export function useSiteConfig() {
               ],
         contact: {
           email: 'support@wegostores.com',
-          phone: '+20 100 555 0199',
-          address: lang === 'ar' ? 'القرية الذكية، الجيزة، مصر' : 'Smart Village, Giza, Egypt',
+          phone: settings?.whatsapp || '+20 100 555 0199',
+          address: settings?.address ||
+            (lang === 'ar' ? 'القرية الذكية، الجيزة، مصر' : 'Smart Village, Giza, Egypt'),
+          mapUrl: settings?.map_url || null,
           workingHours:
             lang === 'ar' ? 'السبت – الخميس، 9 صباحًا – 10 مساءً' : 'Sat – Thu, 9:00 AM – 10:00 PM',
         },
       },
     },
-    isLoading: false,
+    isLoading: settingsQuery.isLoading,
   }
 }

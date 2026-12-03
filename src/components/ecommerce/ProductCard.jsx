@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Heart, Package, ShoppingCart } from 'lucide-react'
+import { Heart, Package, ShoppingCart, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -15,6 +15,8 @@ export function ProductCard({ product }) {
   const { addItem, isMutating } = useCart()
   const toggleWishlist = useCartStore((state) => state.toggleWishlist)
   const isWishlisted = useCartStore((state) => state.wishlist.includes(product.id))
+  const outOfStock =
+    product.stockVisible === true && Number(product.stock ?? 0) <= 0
 
   const handleAddToCart = () => {
     addItem({ product, quantity: 1 })
@@ -88,6 +90,12 @@ export function ProductCard({ product }) {
         </Link>
 
         <div className="mt-auto space-y-0.5">
+          {product.rate != null && Number(product.rate) > 0 && (
+            <div className="flex items-center gap-1 text-xs font-medium">
+              <Star className="size-3.5 fill-amber-400 text-amber-400" />
+              <span>{Number(product.rate).toFixed(1)}</span>
+            </div>
+          )}
           <div className="flex items-baseline gap-2">
             <p className="text-lg font-bold">{formatPrice(product.final_price)}</p>
             {product.before_discount_price && (
@@ -105,7 +113,11 @@ export function ProductCard({ product }) {
       </CardContent>
 
       <CardFooter className="pt-0">
-        <Button onClick={handleAddToCart} disabled={isMutating} className="w-full gap-2">
+        <Button
+          onClick={handleAddToCart}
+          disabled={isMutating || outOfStock}
+          className="w-full gap-2"
+        >
           <ShoppingCart className="size-4" />
           Add to Cart
         </Button>

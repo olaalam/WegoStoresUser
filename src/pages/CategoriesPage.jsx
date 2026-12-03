@@ -8,7 +8,6 @@ import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useGet } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
-import { FALLBACK_CATEGORIES_RESPONSE, FALLBACK_PRODUCTS_RESPONSE } from '@/lib/fallbackData'
 import { normalizeCategoryList, normalizeProductList } from '@/lib/normalizers'
 import { useCartStore } from '@/stores/useCartStore'
 
@@ -19,16 +18,18 @@ export function CategoriesPage() {
   const [page, setPage] = useState(1)
   const [searchTerm, setSearchTerm] = useState('')
   const [sortBy, setSortBy] = useState('default')
+  const [featuredOnly, setFeaturedOnly] = useState(false)
 
   const activeCategoryId = categoryId ? decodeURIComponent(categoryId) : 'all'
   const showWishlistOnly = searchParams.get('wishlist') === 'true'
   const wishlist = useCartStore((state) => state.wishlist)
 
   const { data: catResponse } = useGet({
-    queryKey: ['categories-all'],
-    url: ENDPOINTS.storefront.categories,
+    queryKey: ['categories-all', featuredOnly ? 'featured' : 'all'],
+    url: featuredOnly
+      ? ENDPOINTS.storefront.featuredCategories
+      : ENDPOINTS.storefront.categories,
     params: { page: 1, limit: 50 },
-    fallbackData: FALLBACK_CATEGORIES_RESPONSE,
   })
 
   const categories = useMemo(() => normalizeCategoryList(catResponse), [catResponse])
@@ -47,7 +48,6 @@ export function CategoriesPage() {
       limit: 12,
       ...(activeCategoryId !== 'all' ? { category_id: activeCategoryId } : {}),
     },
-    fallbackData: FALLBACK_PRODUCTS_RESPONSE,
   })
 
   const pagination = prodResponse?.pagination
@@ -135,8 +135,21 @@ export function CategoriesPage() {
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"
+          variant={featuredOnly ? 'default' : 'outline'}
+          onClick={() => {
+            setFeaturedOnly((value) => !value)
+            setPage(1)
+          }}
+        >
+          Featured
+        </Button>
+        <Button
+          size="sm"
           variant={activeCategoryId === 'all' ? 'default' : 'outline'}
-          onClick={() => handleCategorySelect('all')}
+          onClick={() => {
+            setFeaturedOnly(false)
+            handleCategorySelect('all')
+          }}
         >
           All
         </Button>

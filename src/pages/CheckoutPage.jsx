@@ -11,11 +11,6 @@ import { Select } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { useCart, useGet, useMutation } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
-import {
-  FALLBACK_CITIES,
-  FALLBACK_PAYMENT_METHODS,
-  FALLBACK_ZONES,
-} from '@/lib/fallbackData'
 import { formatPrice } from '@/lib/formatters'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useCartStore } from '@/stores/useCartStore'
@@ -30,6 +25,7 @@ export function CheckoutPage() {
   // Payment state: 'cash' or a dynamic payment_method UUID
   const [selectedPaymentOption, setSelectedPaymentOption] = useState('cash')
   const [receiptFile, setReceiptFile] = useState(null)
+  const [walletPhone, setWalletPhone] = useState('')
 
   // Shipping state (matches backend field names: shiping, shiping_price)
   const [shipingOption, setShipingOption] = useState('standard')
@@ -55,21 +51,18 @@ export function CheckoutPage() {
   const { data: paymentMethodsRes } = useGet({
     queryKey: ['payment-methods'],
     url: ENDPOINTS.storefront.paymentMethods,
-    fallbackData: FALLBACK_PAYMENT_METHODS,
   })
 
   const { data: addressesRes } = useGet({
     queryKey: ['addresses'],
     url: ENDPOINTS.addresses.list,
     enabled: Boolean(token),
-    fallbackData: { addresses: [] },
   })
 
   const { data: citiesRes } = useGet({
     queryKey: ['cities'],
     url: ENDPOINTS.storefront.cities,
     enabled: !token,
-    fallbackData: FALLBACK_CITIES,
   })
 
   const { data: zonesRes } = useGet({
@@ -77,10 +70,10 @@ export function CheckoutPage() {
     url: ENDPOINTS.storefront.zones,
     params: guestForm.city_id ? { city_id: guestForm.city_id } : undefined,
     enabled: !token && Boolean(guestForm.city_id),
-    fallbackData: FALLBACK_ZONES,
   })
 
   const paymentMethods = paymentMethodsRes?.payment_methods || []
+  const autoPaymentMethods = paymentMethodsRes?.auto_payment_methods || []
   const savedAddresses = addressesRes?.addresses || []
   const cities = citiesRes?.cities || []
   const zones = (zonesRes?.zones || []).filter(
@@ -89,6 +82,9 @@ export function CheckoutPage() {
 
   const selectedDynamicMethod = paymentMethods.find(
     (pm) => String(pm.id) === String(selectedPaymentOption),
+  )
+  const selectedAutoMethod = autoPaymentMethods.find(
+    (pm) => pm.default_name === selectedPaymentOption,
   )
 
   const shipingPrice = shipingOption === 'standard' ? 50 : 0
@@ -102,7 +98,15 @@ export function CheckoutPage() {
     successMessage: 'Order placed successfully!',
     onSuccess: (data) => {
       clearLocalCart()
-      const orderId = data?.order?.id || 'ORD-1001'
+      if (data?.payment_url) {
+        window.location.assign(data.payment_url)
+        return
+      }
+      const orderId = data?.order?.id
+      if (!orderId) {
+        toast.error('Order was created but no order ID was returned')
+        return
+      }
       navigate(`/order-tracking/${encodeURIComponent(orderId)}`)
     },
   })
@@ -189,6 +193,29 @@ export function CheckoutPage() {
       }
 
       checkoutMutation.mutate(formData)
+      return
+    }
+
+    if (selectedAutoMethod) {
+      const autoPayload = {
+        payment_method: selectedAutoMethod.default_name,
+        ...(selectedAutoMethod.default_name === 'paymob_wallet' && walletPhone
+          ? { wallet_phone: walletPhone }
+          : {}),
+        ...(shipingOption !== 'pickup'
+          ? { shiping: shipingOption, shiping_price: shipingPrice }
+          : { shiping: false }),
+        ...(token
+          ? { address_id: selectedAddressId }
+          : {
+              unique_key: uniqueKey,
+              customer_name: guestForm.customer_name,
+              customer_phone: guestForm.customer_phone,
+              address: guestAddressObj,
+            }),
+      }
+
+      checkoutMutation.mutate(autoPayload)
       return
     }
 
@@ -428,6 +455,7 @@ export function CheckoutPage() {
                       onChange={() => {
                         setSelectedPaymentOption('cash')
                         setReceiptFile(null)
+                        setWalletPhone('')
                       }}
                     />
                     Cash on Delivery
@@ -456,7 +484,53 @@ export function CheckoutPage() {
                     )}
                   </label>
                 ))}
+
+                {autoPaymentMethods.map((pm) => (
+                  <label
+                    key={pm.default_name}
+                    className="flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm hover:bg-muted/40"
+                  >
+                    <span className="flex items-center gap-2 font-medium">
+                      <input
+                        type="radio"
+                        name="payment_method"
+                        value={pm.default_name}
+                        checked={selectedPaymentOption === pm.default_name}
+                        onChange={() => {
+                          setSelectedPaymentOption(pm.default_name)
+                          setReceiptFile(null)
+                        }}
+                      />
+                      {pm.logo && (
+                        <img
+                          src={pm.logo}
+                          alt={pm.name}
+                          className="size-5 object-contain"
+                        />
+                      )}
+                      {pm.name}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      Online payment
+                    </span>
+                  </label>
+                ))}
               </div>
+
+              {selectedAutoMethod?.default_name === 'paymob_wallet' && (
+                <div className="space-y-1.5 rounded-xl border border-dashed bg-muted/30 p-4">
+                  <Label htmlFor="wallet_phone">Wallet Phone (optional)</Label>
+                  <Input
+                    id="wallet_phone"
+                    value={walletPhone}
+                    onChange={(event) => setWalletPhone(event.target.value)}
+                    placeholder="01012345678"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    If empty, the customer phone is used automatically.
+                  </p>
+                </div>
+              )}
 
               {selectedDynamicMethod && (
                 <div className="space-y-2 rounded-xl border border-dashed bg-muted/30 p-4">
