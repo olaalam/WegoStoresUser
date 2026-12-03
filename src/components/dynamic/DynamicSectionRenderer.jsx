@@ -1,0 +1,398 @@
+import { useMemo } from 'react'
+import useEmblaCarousel from 'embla-carousel-react'
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  Headphones,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Truck,
+} from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ProductCard } from '@/components/ecommerce/ProductCard'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useGet } from '@/hooks'
+import { ENDPOINTS } from '@/lib/endpoints'
+import {
+  FALLBACK_BRANDS_RESPONSE,
+  FALLBACK_CATEGORIES_RESPONSE,
+  FALLBACK_PRODUCTS_RESPONSE,
+} from '@/lib/fallbackData'
+import {
+  normalizeCategoryList,
+  normalizeProductList,
+  parseLocalizedText,
+} from '@/lib/normalizers'
+import { useLocaleStore } from '@/stores/useLocaleStore'
+
+const FEATURE_ICONS = {
+  truck: Truck,
+  shield: ShieldCheck,
+  rotate: RotateCcw,
+  headphones: Headphones,
+}
+
+function HeroSliderSection({ data }) {
+  const lang = useLocaleStore((state) => state.lang)
+  const slides = Array.isArray(data) ? data : data?.slides || []
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true })
+
+  if (slides.length === 0) return null
+
+  return (
+    <section className="relative overflow-hidden rounded-2xl border">
+      <div className="overflow-hidden" ref={emblaRef}>
+        <div className="flex">
+          {slides.map((slide, idx) => {
+            const title = parseLocalizedText(slide.title, lang)
+            const subtitle = parseLocalizedText(slide.subtitle, lang)
+            const ctaText = parseLocalizedText(slide.cta_text || slide.ctaLabel, lang)
+            const ctaLink = slide.cta_link || slide.ctaHref || '/offers'
+            const secondaryText = parseLocalizedText(slide.secondaryLabel, lang)
+            const secondaryLink = slide.secondaryHref || '/categories'
+
+            return (
+              <div key={slide.id ?? title ?? idx} className="min-w-0 flex-[0_0_100%]">
+                <div className="relative flex min-h-80 flex-col justify-between gap-6 bg-zinc-950 p-8 text-white sm:p-12">
+                  {slide.image && (
+                    <>
+                      <img
+                        src={slide.image}
+                        alt={title || 'Banner'}
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-black/20" />
+                    </>
+                  )}
+                  <div className="relative z-10 max-w-2xl space-y-4">
+                    {slide.badge && (
+                      <Badge variant="secondary" className="gap-1.5">
+                        <Sparkles className="size-3.5" />
+                        {slide.badge}
+                      </Badge>
+                    )}
+                    {title && (
+                      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                        {title}
+                      </h1>
+                    )}
+                    {subtitle && (
+                      <p className="text-sm text-white/85 sm:text-base">{subtitle}</p>
+                    )}
+                  </div>
+
+                  <div className="relative z-10 flex flex-wrap gap-3">
+                    {ctaText && (
+                      <Button variant="secondary" asChild>
+                        <Link to={ctaLink} className="gap-2">
+                          {ctaText}
+                          <ArrowRight className="size-4" />
+                        </Link>
+                      </Button>
+                    )}
+                    {secondaryText && (
+                      <Button
+                        variant="outline"
+                        asChild
+                        className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                      >
+                        <Link to={secondaryLink}>{secondaryText}</Link>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {slides.length > 1 && (
+        <div className="absolute right-4 bottom-4 z-10 flex items-center gap-2">
+          <Button
+            size="icon"
+            variant="secondary"
+            className="size-8 rounded-full"
+            onClick={() => emblaApi?.scrollPrev()}
+            aria-label="Previous slide"
+          >
+            <ChevronLeft className="size-4" />
+          </Button>
+          <Button
+            size="icon"
+            variant="secondary"
+            className="size-8 rounded-full"
+            onClick={() => emblaApi?.scrollNext()}
+            aria-label="Next slide"
+          >
+            <ChevronRight className="size-4" />
+          </Button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function FeaturesBarSection({ data }) {
+  const items = Array.isArray(data) ? data : data?.items || []
+  if (items.length === 0) return null
+
+  return (
+    <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {items.map((item, idx) => {
+        const Icon = FEATURE_ICONS[item.icon] || ShieldCheck
+        return (
+          <Card key={item.title ?? idx}>
+            <CardContent className="flex items-start gap-3 p-4">
+              <div className="rounded-lg bg-primary/10 p-2.5 text-primary">
+                <Icon className="size-5" />
+              </div>
+              <div className="space-y-0.5">
+                <h3 className="text-sm font-semibold">{item.title}</h3>
+                <p className="text-xs text-muted-foreground">{item.description}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )
+      })}
+    </section>
+  )
+}
+
+export function CategoriesGridSection({ data }) {
+  const lang = useLocaleStore((state) => state.lang)
+  const meta = Array.isArray(data) ? data[0] : data
+  const { data: catResponse, isLoading } = useGet({
+    queryKey: ['home-categories'],
+    url: ENDPOINTS.storefront.categories,
+    params: { page: 1, limit: 8 },
+    fallbackData: FALLBACK_CATEGORIES_RESPONSE,
+  })
+
+  const categories = useMemo(
+    () => normalizeCategoryList(catResponse, lang),
+    [catResponse, lang],
+  )
+
+  return (
+    <section className="space-y-5">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight">
+            {meta?.title || (lang === 'ar' ? 'تسوق حسب التصنيف' : 'Shop by Category')}
+          </h2>
+        </div>
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/categories" className="gap-1">
+            {lang === 'ar' ? 'كل التصنيفات' : 'All Categories'}{' '}
+            <ArrowRight className="size-4" />
+          </Link>
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-28 rounded-xl" />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          {categories.map((cat) => (
+            <Link key={cat.id} to={`/categories/${encodeURIComponent(cat.id)}`}>
+              <Card className="group h-full overflow-hidden transition-all hover:border-primary/50 hover:shadow-sm">
+                <CardContent className="flex h-full flex-col justify-between gap-3 p-5">
+                  <div className="flex items-center justify-between">
+                    <Badge variant="secondary">#{cat.order_number ?? 1}</Badge>
+                    {cat.category_id && (
+                      <Badge variant="outline">{lang === 'ar' ? 'فرعي' : 'Sub'}</Badge>
+                    )}
+                  </div>
+                  <h3 className="font-semibold capitalize group-hover:text-primary">
+                    {cat.name}
+                  </h3>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function ProductsFeedSection({ data, endpoint, queryKey, defaultTitle, badgeIcon }) {
+  const lang = useLocaleStore((state) => state.lang)
+  const meta = Array.isArray(data) ? data[0] : data
+  const { data: prodResponse, isLoading } = useGet({
+    queryKey: [queryKey],
+    url: endpoint,
+    params: { page: 1, limit: 8 },
+    fallbackData: FALLBACK_PRODUCTS_RESPONSE,
+  })
+
+  const products = useMemo(
+    () => normalizeProductList(prodResponse, lang),
+    [prodResponse, lang],
+  )
+
+  if (!isLoading && products.length === 0) return null
+
+  return (
+    <section className="space-y-5">
+      <div className="flex items-end justify-between gap-4">
+        <div className="flex items-center gap-2">
+          {badgeIcon}
+          <h2 className="text-2xl font-bold tracking-tight">
+            {meta?.title || defaultTitle}
+          </h2>
+        </div>
+        <Button variant="ghost" size="sm" asChild>
+          <Link
+            to={endpoint === ENDPOINTS.products.list ? '/categories' : '/offers'}
+            className="gap-1"
+          >
+            {lang === 'ar' ? 'عرض الكل' : 'View All'} <ArrowRight className="size-4" />
+          </Link>
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-72 rounded-xl" />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function BrandsStripSection({ data }) {
+  const lang = useLocaleStore((state) => state.lang)
+  const meta = Array.isArray(data) ? data[0] : data
+  const { data: brandsResponse } = useGet({
+    queryKey: ['home-brands'],
+    url: ENDPOINTS.storefront.brands,
+    params: { page: 1, limit: 8 },
+    fallbackData: FALLBACK_BRANDS_RESPONSE,
+  })
+
+  const brands = brandsResponse?.brands || []
+  if (brands.length === 0) return null
+
+  return (
+    <section className="space-y-5">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight">
+            {meta?.title || (lang === 'ar' ? 'الماركات المميزة' : 'Featured Brands')}
+          </h2>
+        </div>
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/brands" className="gap-1">
+            {lang === 'ar' ? 'كل الماركات' : 'All Brands'} <ArrowRight className="size-4" />
+          </Link>
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {brands.map((brand) => (
+          <Link key={brand.id} to={`/brands/${encodeURIComponent(brand.id)}`}>
+            <Card className="h-full transition-all hover:border-primary/50 hover:shadow-sm">
+              <CardContent className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                <span className="text-lg font-bold">{parseLocalizedText(brand.name, lang)}</span>
+                <span className="text-xs font-medium text-primary">
+                  {lang === 'ar' ? 'تصفح المنتجات ←' : 'Explore products →'}
+                </span>
+              </CardContent>
+            </Card>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function DynamicSectionRenderer({ sections = [] }) {
+  const lang = useLocaleStore((state) => state.lang)
+  const activeSections = useMemo(
+    () =>
+      [...sections]
+        .filter((section) => section && section.status !== false)
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+    [sections],
+  )
+
+  return (
+    <div className="space-y-12">
+      {activeSections.map((section, idx) => {
+        const key = (section.type || section.name || '').toLowerCase()
+
+        if (key === 'hero_banner' || key === 'hero_slider' || key === 'hero') {
+          return <HeroSliderSection key={section.id ?? idx} data={section.data} />
+        }
+        if (key === 'features_bar') {
+          return <FeaturesBarSection key={section.id ?? idx} data={section.data} />
+        }
+        if (key === 'categories_grid' || key === 'categories') {
+          return <CategoriesGridSection key={section.id ?? idx} data={section.data} />
+        }
+        if (key === 'flash_discounts' || key === 'flash_offers') {
+          return (
+            <ProductsFeedSection
+              key={section.id ?? idx}
+              data={section.data}
+              endpoint={ENDPOINTS.products.flashDiscounts}
+              queryKey="home-flash-discounts"
+              defaultTitle={lang === 'ar' ? 'عروض فلاش' : 'Flash Discounts'}
+              badgeIcon={<Flame className="size-5 text-rose-500" />}
+            />
+          )
+        }
+        if (key === 'discounts') {
+          return (
+            <ProductsFeedSection
+              key={section.id ?? idx}
+              data={section.data}
+              endpoint={ENDPOINTS.products.discounts}
+              queryKey="home-discounts"
+              defaultTitle={lang === 'ar' ? 'أحدث الخصومات' : 'Active Discounts'}
+            />
+          )
+        }
+        if (key === 'products_grid' || key === 'products') {
+          return (
+            <ProductsFeedSection
+              key={section.id ?? idx}
+              data={section.data}
+              endpoint={ENDPOINTS.products.list}
+              queryKey="home-products"
+              defaultTitle={lang === 'ar' ? 'أحدث المنتجات' : 'Latest Products'}
+            />
+          )
+        }
+        if (key === 'brands_strip' || key === 'brands') {
+          return <BrandsStripSection key={section.id ?? idx} data={section.data} />
+        }
+
+        if (Array.isArray(section.data) && section.data.length > 0) {
+          return <HeroSliderSection key={section.id ?? idx} data={section.data} />
+        }
+        return null
+      })}
+    </div>
+  )
+}

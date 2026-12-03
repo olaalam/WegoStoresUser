@@ -1,0 +1,360 @@
+import { useMemo, useState } from 'react'
+import useEmblaCarousel from 'embla-carousel-react'
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Minus,
+  Plus,
+  ShoppingCart,
+} from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
+import { ProductCard } from '@/components/ecommerce/ProductCard'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useCart, useGet, useMutation } from '@/hooks'
+import { ENDPOINTS } from '@/lib/endpoints'
+import { FALLBACK_PRODUCTS_RESPONSE, FALLBACK_PRODUCT_DETAIL } from '@/lib/fallbackData'
+import { formatPrice } from '@/lib/formatters'
+import { normalizeProduct, normalizeProductList } from '@/lib/normalizers'
+
+function ProductDetailsContent({ id }) {
+  const [quantity, setQuantity] = useState(1)
+  const [selectedAttrValues, setSelectedAttrValues] = useState({})
+  const [activeVariant, setActiveVariant] = useState(null)
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true })
+  const { addItem, isMutating } = useCart()
+
+  const { data: detailData, isLoading, isError } = useGet({
+    queryKey: ['product', id],
+    url: ENDPOINTS.products.detail(id),
+    fallbackData: FALLBACK_PRODUCT_DETAIL,
+    enabled: Boolean(id),
+  })
+
+  const product = useMemo(
+    () => normalizeProduct(detailData?.product ?? detailData),
+    [detailData],
+  )
+
+  const { data: relatedData } = useGet({
+    queryKey: ['related-products'],
+    url: ENDPOINTS.products.list,
+    params: { page: 1, limit: 4 },
+    fallbackData: FALLBACK_PRODUCTS_RESPONSE,
+    enabled: Boolean(product),
+  })
+
+  const relatedProducts = useMemo(
+    () =>
+      normalizeProductList(relatedData)
+        .filter((item) => String(item.id) !== String(product?.id))
+        .slice(0, 4),
+    [relatedData, product?.id],
+  )
+
+  const variantImage = activeVariant?.image
+  const productImages = product?.images
+  const productMainImage = product?.image
+
+  const gallery = useMemo(() => {
+    const base = productImages?.length
+      ? productImages
+      : [productMainImage].filter(Boolean)
+    if (variantImage && !base.includes(variantImage)) {
+      return [variantImage, ...base]
+    }
+    return base
+  }, [productImages, productMainImage, variantImage])
+
+  const variantMutation = useMutation({
+    url: ENDPOINTS.products.variant,
+    method: 'post',
+    showErrorToast: false,
+    onSuccess: (data) => {
+      setActiveVariant(data?.variant ?? null)
+    },
+    onError: () => {
+      setActiveVariant(null)
+    },
+  })
+
+  const attributes = product?.attributes || []
+  const selectedValueIds = Object.values(selectedAttrValues).filter(Boolean)
+
+  const handleSelectAttributeValue = (attrId, valueId) => {
+    const next = { ...selectedAttrValues, [attrId]: valueId }
+    setSelectedAttrValues(next)
+
+    const nextIds = Object.values(next).filter(Boolean)
+    if (product?.id && nextIds.length > 0 && nextIds.length === attributes.length) {
+      variantMutation.mutate({
+        product_id: product.id,
+        value_ids: nextIds,
+      })
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="grid gap-8 md:grid-cols-2">
+        <Skeleton className="aspect-square w-full rounded-2xl" />
+        <div className="space-y-4">
+          <Skeleton className="h-6 w-28" />
+          <Skeleton className="h-10 w-3/4" />
+          <Skeleton className="h-8 w-32" />
+          <Skeleton className="h-28 w-full" />
+        </div>
+      </div>
+    )
+  }
+
+  if (isError || !product) {
+    return (
+      <div className="space-y-4 py-16 text-center">
+        <p className="text-lg font-medium">Product not found.</p>
+        <Button asChild variant="outline">
+          <Link to="/">Back to Store</Link>
+        </Button>
+      </div>
+    )
+  }
+
+  const displayPrice = activeVariant?.price ?? product.price
+  const displayTax = activeVariant?.tax ?? product.tax
+  const displayDiscount = activeVariant?.discount ?? product.discount
+  const displayFinalPrice = activeVariant?.final_price ?? product.final_price
+  const displayBeforeDiscount = Number(displayPrice) + Number(displayTax)
+  const displayStock = activeVariant?.quantity ?? product.stock ?? 25
+
+  const selectedValuesMeta = attributes.flatMap((attr) =>
+    (attr.values || []).filter((val) => val.id === selectedAttrValues[attr.id]),
+  )
+
+  const handleAdd = () => {
+    addItem({
+      product: {
+        ...product,
+        image: activeVariant?.image || product.image,
+        price: displayPrice,
+        tax: displayTax,
+        discount: displayDiscount,
+        final_price: displayFinalPrice,
+      },
+      valueIds: selectedValueIds,
+      valuesMeta: selectedValuesMeta,
+      quantity,
+    })
+  }
+
+  const mustChooseVariant = attributes.length > 0 && selectedValueIds.length < attributes.length
+
+  return (
+    <div className="space-y-12">
+      <Button variant="ghost" size="sm" asChild>
+        <Link to="/categories" className="gap-2">
+          <ArrowLeft className="size-4" />
+          Back to catalog
+        </Link>
+      </Button>
+
+      <div className="grid gap-10 md:grid-cols-2">
+        <div className="relative overflow-hidden rounded-2xl border bg-white">
+          <div className="overflow-hidden" ref={emblaRef}>
+            <div className="flex">
+              {gallery.map((src, idx) => (
+                <div
+                  key={src + idx}
+                  className="flex aspect-square min-w-0 flex-[0_0_100%] items-center justify-center p-10"
+                >
+                  <img
+                    src={src}
+                    alt={`${product.name} view ${idx + 1}`}
+                    className="max-h-96 w-auto object-contain"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {gallery.length > 1 && (
+            <div className="absolute right-4 bottom-4 flex gap-2">
+              <Button
+                size="icon"
+                variant="secondary"
+                className="size-8 rounded-full"
+                onClick={() => emblaApi?.scrollPrev()}
+              >
+                <ChevronLeft className="size-4" />
+              </Button>
+              <Button
+                size="icon"
+                variant="secondary"
+                className="size-8 rounded-full"
+                onClick={() => emblaApi?.scrollNext()}
+              >
+                <ChevronRight className="size-4" />
+              </Button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col justify-center space-y-5">
+          <div className="flex flex-wrap items-center gap-2">
+            {product.category && (
+              <Badge variant="secondary" className="capitalize">
+                {product.category}
+              </Badge>
+            )}
+            {product.brand && <Badge variant="outline">{product.brand}</Badge>}
+            {displayDiscount > 0 && (
+              <Badge variant="destructive">Save {formatPrice(displayDiscount)}</Badge>
+            )}
+          </div>
+
+          <h1 className="text-3xl font-bold tracking-tight">{product.name}</h1>
+
+          <div className="space-y-1">
+            <div className="flex items-baseline gap-3">
+              <p className="text-2xl font-bold">{formatPrice(displayFinalPrice)}</p>
+              {displayDiscount > 0 && displayBeforeDiscount > displayFinalPrice && (
+                <p className="text-base text-muted-foreground line-through">
+                  {formatPrice(displayBeforeDiscount)}
+                </p>
+              )}
+              {variantMutation.isPending && (
+                <Loader2 className="size-4 animate-spin text-muted-foreground" />
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Base: {formatPrice(displayPrice)} • Tax: {formatPrice(displayTax)} • Discount:{' '}
+              {formatPrice(displayDiscount)}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
+            <CheckCircle2 className="size-4" />
+            <span>
+              {displayStock > 0 ? `In Stock (${displayStock} available)` : 'Out of Stock'}
+            </span>
+          </div>
+
+          {attributes.length > 0 && (
+            <div className="space-y-4">
+              {attributes.map((attr) => (
+                <div key={attr.id} className="space-y-2">
+                  <p className="text-sm font-medium">{attr.name}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(attr.values || []).map((val) => {
+                      const isSelected = selectedAttrValues[attr.id] === val.id
+                      return (
+                        <Button
+                          key={val.id}
+                          type="button"
+                          size="sm"
+                          variant={isSelected ? 'default' : 'outline'}
+                          onClick={() => handleSelectAttributeValue(attr.id, val.id)}
+                        >
+                          {val.name}
+                        </Button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <Separator />
+
+          <Tabs defaultValue="pricing">
+            <TabsList>
+              <TabsTrigger value="pricing">Price Breakdown</TabsTrigger>
+              <TabsTrigger value="description">Details</TabsTrigger>
+              <TabsTrigger value="shipping">Shipping</TabsTrigger>
+            </TabsList>
+            <TabsContent value="pricing" className="space-y-1.5 text-sm text-muted-foreground">
+              <div className="flex justify-between">
+                <span>Price</span>
+                <span>{formatPrice(displayPrice)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Tax</span>
+                <span>{formatPrice(displayTax)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Discount</span>
+                <span>-{formatPrice(displayDiscount)}</span>
+              </div>
+              <div className="flex justify-between font-semibold text-foreground">
+                <span>Final Price</span>
+                <span>{formatPrice(displayFinalPrice)}</span>
+              </div>
+            </TabsContent>
+            <TabsContent value="description" className="text-sm leading-relaxed text-muted-foreground">
+              {product.description || 'Server-validated product with dynamic attribute variants.'}
+            </TabsContent>
+            <TabsContent value="shipping" className="text-sm text-muted-foreground">
+              Shipping fees are calculated dynamically based on your city & zone at checkout.
+            </TabsContent>
+          </Tabs>
+
+          <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex items-center rounded-lg border">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                aria-label="Decrease quantity"
+              >
+                <Minus className="size-4" />
+              </Button>
+              <span className="w-10 text-center font-medium">{quantity}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setQuantity((q) => Math.min(displayStock || 99, q + 1))}
+                aria-label="Increase quantity"
+              >
+                <Plus className="size-4" />
+              </Button>
+            </div>
+
+            <Button
+              size="lg"
+              onClick={handleAdd}
+              disabled={isMutating || displayStock <= 0 || mustChooseVariant}
+              className="flex-1 gap-2"
+            >
+              <ShoppingCart className="size-4" />
+              {mustChooseVariant ? 'Select Options Above' : 'Add to Cart'}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {relatedProducts.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="text-2xl font-bold tracking-tight">More Products</h2>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {relatedProducts.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}
+
+export function ProductDetailsPage() {
+  const { id } = useParams()
+  return <ProductDetailsContent key={id} id={id} />
+}
