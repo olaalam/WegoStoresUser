@@ -24,6 +24,7 @@ import {
   normalizeProductList,
   parseLocalizedText,
 } from '@/lib/normalizers'
+import { Reveal } from '@/components/ui/reveal'
 import { useLocaleStore } from '@/stores/useLocaleStore'
 
 const FEATURE_ICONS = {
@@ -41,7 +42,7 @@ function HeroSliderSection({ data }) {
   if (slides.length === 0) return null
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border">
+    <section className="storefront-reveal relative overflow-hidden rounded-3xl border border-white/10 shadow-xl shadow-slate-950/10">
       <div className="overflow-hidden" ref={emblaRef}>
         <div className="flex">
           {slides.map((slide, idx) => {
@@ -54,7 +55,7 @@ function HeroSliderSection({ data }) {
 
             return (
               <div key={slide.id ?? title ?? idx} className="min-w-0 flex-[0_0_100%]">
-                <div className="relative flex min-h-80 flex-col justify-between gap-6 bg-zinc-950 p-8 text-white sm:p-12">
+                <div className="relative flex min-h-[25rem] flex-col justify-between gap-8 overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-primary/80 p-7 text-white sm:min-h-[29rem] sm:p-12 lg:p-16">
                   {slide.image && (
                     <>
                       <img
@@ -62,29 +63,31 @@ function HeroSliderSection({ data }) {
                         alt={title || 'Banner'}
                         className="pointer-events-none absolute inset-0 h-full w-full object-cover"
                       />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-black/20" />
+                      <div className="pointer-events-none absolute inset-0 bg-slate-950/20 bg-gradient-to-r from-slate-950/85 via-slate-950/65 to-slate-950/35 rtl:bg-gradient-to-l" />
                     </>
                   )}
-                  <div className="relative z-10 max-w-2xl space-y-4">
+                  <div className="relative z-10 max-w-2xl space-y-5">
                     {slide.badge && (
-                      <Badge variant="secondary" className="gap-1.5">
+                      <Badge variant="secondary" className="gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-white backdrop-blur-md">
                         <Sparkles className="size-3.5" />
                         {slide.badge}
                       </Badge>
                     )}
                     {title && (
-                      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                      <h1 className="max-w-xl text-4xl leading-[1.08] font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
                         {title}
                       </h1>
                     )}
                     {subtitle && (
-                      <p className="text-sm text-white/85 sm:text-base">{subtitle}</p>
+                      <p className="max-w-lg text-base leading-7 text-white/80 sm:text-lg">
+                        {subtitle}
+                      </p>
                     )}
                   </div>
 
                   <div className="relative z-10 flex flex-wrap gap-3">
                     {ctaText && (
-                      <Button variant="secondary" asChild>
+                      <Button variant="secondary" size="lg" asChild className="rounded-full px-6 shadow-lg shadow-black/15 transition-transform hover:-translate-y-0.5">
                         <Link to={ctaLink} className="gap-2">
                           {ctaText}
                           <ArrowRight className="size-4" />
@@ -94,8 +97,9 @@ function HeroSliderSection({ data }) {
                     {secondaryText && (
                       <Button
                         variant="outline"
+                        size="lg"
                         asChild
-                        className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                        className="rounded-full border-white/35 bg-white/5 px-6 text-white backdrop-blur-sm hover:bg-white/15 hover:text-white"
                       >
                         <Link to={secondaryLink}>{secondaryText}</Link>
                       </Button>
@@ -139,13 +143,13 @@ function FeaturesBarSection({ data }) {
   if (items.length === 0) return null
 
   return (
-    <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <Reveal className="storefront-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {items.map((item, idx) => {
         const Icon = FEATURE_ICONS[item.icon] || ShieldCheck
         return (
-          <Card key={item.title ?? idx}>
-            <CardContent className="flex items-start gap-3 p-4">
-              <div className="rounded-lg bg-primary/10 p-2.5 text-primary">
+          <Card key={item.title ?? idx} className="rounded-2xl border-border/70 bg-card/80 shadow-sm">
+            <CardContent className="flex items-start gap-3 p-5">
+              <div className="rounded-xl bg-primary/10 p-2.5 text-primary">
                 <Icon className="size-5" />
               </div>
               <div className="space-y-0.5">
@@ -156,7 +160,7 @@ function FeaturesBarSection({ data }) {
           </Card>
         )
       })}
-    </section>
+    </Reveal>
   )
 }
 
@@ -175,10 +179,10 @@ export function CategoriesGridSection({ data }) {
   )
 
   return (
-    <section className="space-y-5">
+    <Reveal className="space-y-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">
+          <h2 className="storefront-section-heading text-xl font-bold tracking-tight sm:text-2xl">
             {meta?.title || (lang === 'ar' ? 'تسوق حسب التصنيف' : 'Shop by Category')}
           </h2>
         </div>
@@ -191,24 +195,26 @@ export function CategoriesGridSection({ data }) {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="storefront-stagger grid grid-cols-2 gap-4 md:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-28 rounded-xl" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="storefront-stagger grid grid-cols-2 gap-4 md:grid-cols-4">
           {categories.map((cat) => (
             <Link key={cat.id} to={`/categories/${encodeURIComponent(cat.id)}`}>
-              <Card className="group h-full overflow-hidden transition-all hover:border-primary/50 hover:shadow-sm">
+              <Card className="category-tile group h-full overflow-hidden rounded-2xl bg-gradient-to-br from-card to-muted/70">
                 <CardContent className="flex h-full flex-col justify-between gap-3 p-5">
                   <div className="flex items-center justify-between">
-                    <Badge variant="secondary">#{cat.order_number ?? 1}</Badge>
+                    <span className="flex size-10 items-center justify-center rounded-xl bg-primary/8 text-sm font-bold text-primary">
+                      {String(cat.order_number ?? 1).padStart(2, '0')}
+                    </span>
                     {cat.category_id && (
-                      <Badge variant="outline">{lang === 'ar' ? 'فرعي' : 'Sub'}</Badge>
+                      <Badge variant="outline" className="rounded-full">{lang === 'ar' ? 'فرعي' : 'Sub'}</Badge>
                     )}
                   </div>
-                  <h3 className="font-semibold capitalize group-hover:text-primary">
+                  <h3 className="font-semibold capitalize transition-colors group-hover:text-primary">
                     {cat.name}
                   </h3>
                 </CardContent>
@@ -217,7 +223,7 @@ export function CategoriesGridSection({ data }) {
           ))}
         </div>
       )}
-    </section>
+    </Reveal>
   )
 }
 
@@ -238,11 +244,11 @@ export function ProductsFeedSection({ data, endpoint, queryKey, defaultTitle, ba
   if (!isLoading && products.length === 0) return null
 
   return (
-    <section className="space-y-5">
+    <Reveal className="space-y-6">
       <div className="flex items-end justify-between gap-4">
         <div className="flex items-center gap-2">
           {badgeIcon}
-          <h2 className="text-2xl font-bold tracking-tight">
+          <h2 className="storefront-section-heading text-xl font-bold tracking-tight sm:text-2xl">
             {meta?.title || defaultTitle}
           </h2>
         </div>
@@ -257,19 +263,19 @@ export function ProductsFeedSection({ data, endpoint, queryKey, defaultTitle, ba
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="storefront-stagger grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-72 rounded-xl" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="storefront-stagger grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
       )}
-    </section>
+    </Reveal>
   )
 }
 
@@ -286,10 +292,10 @@ export function BrandsStripSection({ data }) {
   if (brands.length === 0) return null
 
   return (
-    <section className="space-y-5">
+    <Reveal className="space-y-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">
+          <h2 className="storefront-section-heading text-xl font-bold tracking-tight sm:text-2xl">
             {meta?.title || (lang === 'ar' ? 'الماركات المميزة' : 'Featured Brands')}
           </h2>
         </div>
@@ -300,10 +306,10 @@ export function BrandsStripSection({ data }) {
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="storefront-stagger grid grid-cols-2 gap-4 sm:grid-cols-4">
         {brands.map((brand) => (
           <Link key={brand.id} to={`/brands/${encodeURIComponent(brand.id)}`}>
-            <Card className="h-full transition-all hover:border-primary/50 hover:shadow-sm">
+            <Card className="brand-tile h-full rounded-2xl bg-gradient-to-br from-card to-muted/70">
               <CardContent className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
                 <span className="text-lg font-bold">{parseLocalizedText(brand.name, lang)}</span>
                 <span className="text-xs font-medium text-primary">
@@ -314,7 +320,7 @@ export function BrandsStripSection({ data }) {
           </Link>
         ))}
       </div>
-    </section>
+    </Reveal>
   )
 }
 
@@ -329,7 +335,7 @@ export function DynamicSectionRenderer({ sections = [] }) {
   )
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-14">
       {activeSections.map((section, idx) => {
         const key = (section.type || section.name || '').toLowerCase()
 

@@ -11,10 +11,12 @@ import { ContactPage } from '@/pages/ContactPage'
 import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { ProductsPage } from '@/pages/ProductsPage'
 import { OffersPage } from '@/pages/OffersPage'
 import { OrdersPage } from '@/pages/OrdersPage'
 import { OrderTrackingPage } from '@/pages/OrderTrackingPage'
 import { PrivacyPolicyPage } from '@/pages/PrivacyPolicyPage'
+import { ProfilePage } from '@/pages/ProfilePage'
 import { ProductDetailsPage } from '@/pages/ProductDetailsPage'
 import { SignupPage } from '@/pages/SignupPage'
 import { TermsPage } from '@/pages/TermsPage'
@@ -39,6 +41,7 @@ export const router = createBrowserRouter([
       { path: 'category/:slug', element: <CategoriesPage /> },
 
       // Single Product
+      { path: 'products', element: <ProductsPage /> },
       { path: 'products/:id', element: <ProductDetailsPage /> },
       { path: 'product/:id', element: <ProductDetailsPage /> },
 
@@ -54,6 +57,7 @@ export const router = createBrowserRouter([
       // Customer Auth & Addresses
       { path: 'login', element: <LoginPage /> },
       { path: 'signup', element: <SignupPage /> },
+      { path: 'profile', element: <ProfilePage /> },
       { path: 'addresses', element: <AddressesPage /> },
 
       // Info & Legal CMS Pages

@@ -63,6 +63,14 @@ export const api = axios.create({
   },
 })
 
+export const publicApi = axios.create({
+  baseURL: API_BASE_URL.replace(/\/user$/, '/public'),
+  timeout: 15000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
 api.interceptors.request.use(
   (config) => {
     const subdomain = resolveSubdomain()
@@ -86,6 +94,26 @@ api.interceptors.request.use(
     if (config.data instanceof FormData) {
       delete config.headers['Content-Type']
     }
+
+    return config
+  },
+  (error) => Promise.reject(error),
+)
+
+publicApi.interceptors.request.use(
+  (config) => {
+    const subdomain = resolveSubdomain()
+    const customDomain = resolveCustomDomain()
+    const lang = useLocaleStore.getState().lang || 'ar'
+
+    config.baseURL = resolveApiBaseUrl(subdomain).replace(/\/user$/, '/public')
+
+    if (subdomain) {
+      config.headers['x-subdomain'] = subdomain
+    } else if (customDomain) {
+      config.headers['x-custom-domain'] = customDomain
+    }
+    config.headers.lang = lang
 
     return config
   },
@@ -159,6 +187,24 @@ api.interceptors.response.use(
       })
     }
 
+    error.normalizedMessage = getErrorMessage(error)
+    return Promise.reject(error)
+  },
+)
+
+publicApi.interceptors.response.use(
+  (response) => {
+    const payload = response.data
+    if (payload && typeof payload === 'object' && payload.success === true && 'data' in payload) {
+      return {
+        ...response,
+        raw: payload,
+        data: payload.data,
+      }
+    }
+    return response
+  },
+  (error) => {
     error.normalizedMessage = getErrorMessage(error)
     return Promise.reject(error)
   },

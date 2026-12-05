@@ -37,6 +37,7 @@ export function useSiteConfig() {
   return {
     data: {
       storeName,
+      currency: settings?.currency || 'EGP',
       logo: settings?.logo || null,
       mapUrl: settings?.map_url || null,
       socialLinks: {

@@ -3,6 +3,10 @@ export const ENDPOINTS = {
     signup: '/auth/signup',
     login: '/auth/login',
   },
+  profile: {
+    get: '/profile',
+    update: '/profile',
+  },
   storefront: {
     brands: '/brands',
     categories: '/categories',
@@ -18,6 +22,7 @@ export const ENDPOINTS = {
   },
   products: {
     list: '/products',
+    publicList: '/products',
     discounts: '/products/discounts',
     flashDiscounts: '/products/flash-discounts',
     bestSeller: '/products/best-seller',

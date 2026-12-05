@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { useCart, useGet, useMutation } from '@/hooks'
+import { useCart, useGet, useMutation, useSiteConfig } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
 import { formatPrice } from '@/lib/formatters'
 import { useAuthStore } from '@/stores/useAuthStore'
@@ -37,6 +37,7 @@ export function CheckoutPage() {
   const [guestForm, setGuestForm] = useState({
     customer_name: '',
     customer_phone: '',
+    customer_whats_app: '',
     city_id: '',
     zone_id: '',
     building_num: '',
@@ -72,6 +73,8 @@ export function CheckoutPage() {
     enabled: !token && Boolean(guestForm.city_id),
   })
 
+  const { data: siteConfig } = useSiteConfig()
+  const currency = siteConfig.currency
   const paymentMethods = paymentMethodsRes?.payment_methods || []
   const autoPaymentMethods = paymentMethodsRes?.auto_payment_methods || []
   const savedAddresses = addressesRes?.addresses || []
@@ -189,6 +192,9 @@ export function CheckoutPage() {
         formData.append('unique_key', uniqueKey)
         formData.append('customer_name', guestForm.customer_name)
         formData.append('customer_phone', guestForm.customer_phone)
+        if (guestForm.customer_whats_app.trim()) {
+          formData.append('customer_whats_app', guestForm.customer_whats_app.trim())
+        }
         formData.append('address', JSON.stringify(guestAddressObj))
       }
 
@@ -211,6 +217,9 @@ export function CheckoutPage() {
               unique_key: uniqueKey,
               customer_name: guestForm.customer_name,
               customer_phone: guestForm.customer_phone,
+              ...(guestForm.customer_whats_app.trim()
+                ? { customer_whats_app: guestForm.customer_whats_app.trim() }
+                : {}),
               address: guestAddressObj,
             }),
       }
@@ -230,6 +239,9 @@ export function CheckoutPage() {
             unique_key: uniqueKey,
             customer_name: guestForm.customer_name,
             customer_phone: guestForm.customer_phone,
+            ...(guestForm.customer_whats_app.trim()
+              ? { customer_whats_app: guestForm.customer_whats_app.trim() }
+              : {}),
             address: guestAddressObj,
           }),
     }
@@ -317,6 +329,17 @@ export function CheckoutPage() {
                     id="customer_phone"
                     value={guestForm.customer_phone}
                     onChange={(e) => updateGuestField('customer_phone', e.target.value)}
+                    placeholder="+201012345678"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="customer_whats_app">WhatsApp (optional)</Label>
+                  <Input
+                    id="customer_whats_app"
+                    type="tel"
+                    value={guestForm.customer_whats_app}
+                    onChange={(e) => updateGuestField('customer_whats_app', e.target.value)}
                     placeholder="+201012345678"
                   />
                 </div>
@@ -423,7 +446,7 @@ export function CheckoutPage() {
                     />
                     Standard Courier
                   </span>
-                  <span className="font-medium">{formatPrice(50)}</span>
+                  <span className="font-medium">{formatPrice(50, currency)}</span>
                 </label>
 
                 <label className="flex cursor-pointer items-center justify-between rounded-lg border p-3 text-sm hover:bg-muted/40">
@@ -561,7 +584,7 @@ export function CheckoutPage() {
             >
               {checkoutMutation.isPending
                 ? 'Placing order...'
-                : `Confirm & Place Order (${formatPrice(grandTotal)})`}
+                : `Confirm & Place Order (${formatPrice(grandTotal, currency)})`}
             </Button>
           </form>
         </CardContent>
@@ -577,32 +600,32 @@ export function CheckoutPage() {
               <span className="line-clamp-1 text-muted-foreground">
                 {item.quantity}x {item.name}
               </span>
-              <span className="font-medium">{formatPrice(item.final_price)}</span>
+              <span className="font-medium">{formatPrice(item.final_price, currency)}</span>
             </div>
           ))}
           <Separator />
           <div className="flex justify-between">
             <span className="text-muted-foreground">Price</span>
-            <span>{formatPrice(orderCart?.price ?? 0)}</span>
+            <span>{formatPrice(orderCart?.price ?? 0, currency)}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Tax</span>
-            <span>{formatPrice(orderCart?.tax ?? 0)}</span>
+            <span>{formatPrice(orderCart?.tax ?? 0, currency)}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Discount</span>
             <span className="text-emerald-600 dark:text-emerald-400">
-              -{formatPrice(orderCart?.discount ?? 0)}
+              -{formatPrice(orderCart?.discount ?? 0, currency)}
             </span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Shipping</span>
-            <span>{shipingPrice === 0 ? 'Free' : formatPrice(shipingPrice)}</span>
+            <span>{shipingPrice === 0 ? 'Free' : formatPrice(shipingPrice, currency)}</span>
           </div>
           <Separator />
           <div className="flex justify-between text-base font-bold">
             <span>Final Price</span>
-            <span>{formatPrice(grandTotal)}</span>
+            <span>{formatPrice(grandTotal, currency)}</span>
           </div>
         </CardContent>
       </Card>

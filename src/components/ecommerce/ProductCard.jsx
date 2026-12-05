@@ -1,127 +1,179 @@
 import { useState } from 'react'
-import { Heart, Package, ShoppingCart, Star } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { toast } from 'sonner'
+import { Eye, Heart, ShoppingCart, Star, Zap } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ProductQuickView } from '@/components/ecommerce/ProductQuickView'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
-import { useCart } from '@/hooks'
+import { useCart, useSiteConfig } from '@/hooks'
 import { formatPrice } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
 import { useCartStore } from '@/stores/useCartStore'
 
+const roundBtn =
+  'size-9 rounded-full bg-background/90 shadow-sm backdrop-blur transition-all hover:scale-110 hover:bg-background focus-visible:scale-110'
+
 export function ProductCard({ product }) {
-  const [imgError, setImgError] = useState(false)
+  const [quickViewOpen, setQuickViewOpen] = useState(false)
   const { addItem, isMutating } = useCart()
+  const { data: siteConfig } = useSiteConfig()
+  const currency = siteConfig.currency
+  const navigate = useNavigate()
+  const wishlist = useCartStore((state) => state.wishlist)
   const toggleWishlist = useCartStore((state) => state.toggleWishlist)
-  const isWishlisted = useCartStore((state) => state.wishlist.includes(product.id))
-  const outOfStock =
-    product.stockVisible === true && Number(product.stock ?? 0) <= 0
+
+  const brandName = typeof product.brand === 'object' ? product.brand?.name : product.brand
+  const inWishlist = wishlist.includes(product.id)
+  const hasOptions = Array.isArray(product.attributes) && product.attributes.length > 0
+  const outOfStock = product.stockVisible && Number(product.stock ?? 0) <= 0
+
+  const beforeDiscount = Number(product.price ?? 0) + Number(product.tax ?? 0)
+  const hasDiscount = Number(product.discount) > 0 && beforeDiscount > Number(product.final_price)
+  const percentOff = hasDiscount
+    ? Math.round((Number(product.discount) / beforeDiscount) * 100)
+    : 0
+  const rating = Number(product.rate)
 
   const handleAddToCart = () => {
-    addItem({ product, quantity: 1 })
+    if (hasOptions) {
+      setQuickViewOpen(true)
+      return
+    }
+    addItem({ product, valueIds: [], valuesMeta: [], quantity: 1 })
   }
 
-  const handleToggleWishlist = () => {
-    const added = toggleWishlist(product.id)
-    toast(added ? 'Saved to wishlist' : 'Removed from wishlist', {
-      description: product.name,
-    })
+  const handleBuyNow = () => {
+    if (hasOptions) {
+      setQuickViewOpen(true)
+      return
+    }
+    addItem({ product, valueIds: [], valuesMeta: [], quantity: 1 })
+    navigate('/checkout')
   }
 
   return (
-    <Card className="group flex flex-col overflow-hidden transition-shadow hover:shadow-md">
-      <CardHeader className="relative p-0">
-        <Link
-          to={`/products/${product.id}`}
-          className="flex aspect-square items-center justify-center bg-white p-6"
-        >
-          {product.image && !imgError ? (
-            <img
-              src={product.image}
-              alt={product.name}
-              loading="lazy"
-              onError={() => setImgError(true)}
-              className="max-h-48 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
-            />
-          ) : (
-            <Package className="size-12 text-muted-foreground/40" />
-          )}
-        </Link>
-
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon"
-          onClick={handleToggleWishlist}
-          aria-label="Toggle wishlist"
-          className="absolute top-3 right-3 size-8 rounded-full shadow-sm"
-        >
-          <Heart
-            className={cn(
-              'size-4',
-              isWishlisted ? 'fill-destructive text-destructive' : 'text-muted-foreground',
+    <>
+      <article
+        className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card transition-all duration-300 motion-safe:hover:-translate-y-1 hover:shadow-lg focus-within:shadow-lg"
+        aria-label={product.name}
+      >
+        {/* Image */}
+        <div className="relative aspect-square overflow-hidden bg-white">
+          <Link to={`/products/${product.id}`} className="block size-full" tabIndex={-1} aria-hidden="true">
+            {product.image ? (
+              <img
+                src={product.image}
+                alt=""
+                loading="lazy"
+                className={cn(
+                  'size-full object-contain p-4 transition-transform duration-500 ease-out motion-safe:group-hover:scale-105',
+                  outOfStock && 'opacity-50 grayscale',
+                )}
+              />
+            ) : (
+              <div className="flex size-full items-center justify-center text-sm text-muted-foreground">
+                No image
+              </div>
             )}
-          />
-        </Button>
+          </Link>
 
-        {product.discountPercentage && (
-          <Badge variant="destructive" className="absolute top-3 left-3">
-            -{product.discountPercentage}%
-          </Badge>
-        )}
-      </CardHeader>
+          <div className="absolute inset-x-2 top-2 flex items-start justify-between">
+            <div className="pointer-events-none flex flex-col gap-1">
+              {hasDiscount && <Badge variant="destructive">-{percentOff}%</Badge>}
+              {outOfStock && <Badge variant="secondary">Out of stock</Badge>}
+            </div>
 
-      <CardContent className="flex flex-1 flex-col gap-2 pt-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {product.category && (
-            <Badge variant="secondary" className="capitalize">
-              {product.category}
-            </Badge>
-          )}
-          {product.brand && <Badge variant="outline">{product.brand}</Badge>}
+            {/* Actions: always visible on touch screens, revealed on hover/focus on desktop */}
+            <div className="flex flex-col gap-2 transition-all duration-200 md:translate-x-2 md:opacity-0 md:group-hover:translate-x-0 md:group-hover:opacity-100 md:group-focus-within:translate-x-0 md:group-focus-within:opacity-100">
+              <Button
+                type="button"
+                size="icon"
+                variant="secondary"
+                className={roundBtn}
+                onClick={() => toggleWishlist(product.id)}
+                aria-pressed={inWishlist}
+                aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+              >
+                <Heart
+                  className={cn(
+                    'size-4 transition-colors',
+                    inWishlist && 'fill-rose-500 text-rose-500',
+                  )}
+                />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="secondary"
+                className={roundBtn}
+                onClick={() => setQuickViewOpen(true)}
+                aria-label={`Quick view: ${product.name}`}
+                aria-haspopup="dialog"
+              >
+                <Eye className="size-4" />
+              </Button>
+            </div>
+          </div>
         </div>
 
-        <Link
-          to={`/products/${product.id}`}
-          className="line-clamp-2 font-medium leading-snug hover:underline"
-        >
-          {product.name}
-        </Link>
-
-        <div className="mt-auto space-y-0.5">
-          {product.rate != null && Number(product.rate) > 0 && (
-            <div className="flex items-center gap-1 text-xs font-medium">
-              <Star className="size-3.5 fill-amber-400 text-amber-400" />
-              <span>{Number(product.rate).toFixed(1)}</span>
-            </div>
-          )}
-          <div className="flex items-baseline gap-2">
-            <p className="text-lg font-bold">{formatPrice(product.final_price)}</p>
-            {product.before_discount_price && (
-              <p className="text-sm text-muted-foreground line-through">
-                {formatPrice(product.before_discount_price)}
-              </p>
+        {/* Info */}
+        <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="truncate">{brandName || '\u00A0'}</span>
+            {rating > 0 && (
+              <span className="flex shrink-0 items-center gap-1 font-medium text-foreground">
+                <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+                <span className="sr-only">Rated</span>
+                {rating.toFixed(1)}
+              </span>
             )}
           </div>
-          {product.tax > 0 && (
-            <p className="text-[11px] text-muted-foreground">
-              Incl. tax {formatPrice(product.tax)}
-            </p>
-          )}
-        </div>
-      </CardContent>
 
-      <CardFooter className="pt-0">
-        <Button
-          onClick={handleAddToCart}
-          disabled={isMutating || outOfStock}
-          className="w-full gap-2"
-        >
-          <ShoppingCart className="size-4" />
-          Add to Cart
-        </Button>
-      </CardFooter>
-    </Card>
+          <h3 className="line-clamp-2 min-h-10 text-sm leading-5 font-medium">
+            <Link
+              to={`/products/${product.id}`}
+              className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {product.name}
+            </Link>
+          </h3>
+
+          <div className="mt-auto flex flex-wrap items-baseline gap-x-2">
+            <span className="text-base font-bold">{formatPrice(product.final_price, currency)}</span>
+            {hasDiscount && (
+              <span className="text-xs text-muted-foreground line-through">
+                <span className="sr-only">Was </span>
+                {formatPrice(beforeDiscount, currency)}
+              </span>
+            )}
+          </div>
+
+          <div className="mt-auto grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="gap-1.5 transition-transform active:scale-95"
+              disabled={outOfStock || (isMutating && !hasOptions)}
+              onClick={handleAddToCart}
+            >
+              <ShoppingCart className="size-3.5" aria-hidden="true" />
+              {outOfStock ? 'Unavailable' : hasOptions ? 'Options' : 'Add to cart'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="gap-1.5 transition-transform active:scale-95"
+              disabled={outOfStock || (isMutating && !hasOptions)}
+              onClick={handleBuyNow}
+            >
+              <Zap className="size-3.5" aria-hidden="true" />
+              {outOfStock ? 'Unavailable' : hasOptions ? 'Options' : 'Buy now'}
+            </Button>
+          </div>
+        </div>
+      </article>
+
+      <ProductQuickView product={product} open={quickViewOpen} onOpenChange={setQuickViewOpen} />
+    </>
   )
 }

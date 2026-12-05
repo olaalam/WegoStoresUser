@@ -19,6 +19,7 @@ export function useGet({
   showErrorToast = false,
   errorMessage,
   onError,
+  client = api,
   ...options
 }) {
   const lang = useLocaleStore((state) => state.lang)
@@ -33,7 +34,7 @@ export function useGet({
     enabled: Boolean(url) && enabled,
     queryFn: async ({ signal }) => {
       try {
-        const { data } = await api.get(url, {
+        const { data } = await client.get(url, {
           params: { lang, ...params },
           headers,
           signal,

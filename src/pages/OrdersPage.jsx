@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Select } from '@/components/ui/select'
-import { useGet } from '@/hooks'
+import { useGet, useSiteConfig } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
 import { formatPrice } from '@/lib/formatters'
 import { useAuthStore } from '@/stores/useAuthStore'
@@ -14,6 +14,8 @@ import { useAuthStore } from '@/stores/useAuthStore'
 export function OrdersPage() {
   const token = useAuthStore((state) => state.token)
   const [status, setStatus] = useState('')
+  const { data: siteConfig } = useSiteConfig()
+  const currency = siteConfig.currency
 
   const { data, isLoading } = useGet({
     queryKey: ['orders'],
@@ -102,7 +104,7 @@ export function OrdersPage() {
                 <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm sm:grid-cols-3">
                   <div>
                     <p className="text-muted-foreground">Total</p>
-                    <p className="font-semibold">{formatPrice(order.final_price)}</p>
+                    <p className="font-semibold">{formatPrice(order.final_price, currency)}</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground">Payment</p>

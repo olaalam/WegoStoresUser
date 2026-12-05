@@ -43,25 +43,25 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.985 0.004 240);
+  --foreground: oklch(0.22 0.025 250);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.22 0.025 250);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.22 0.025 250);
+  --primary: oklch(0.46 0.105 205);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  --secondary: oklch(0.96 0.008 240);
+  --secondary-foreground: oklch(0.27 0.025 250);
+  --muted: oklch(0.96 0.008 240);
+  --muted-foreground: oklch(0.52 0.025 250);
+  --accent: oklch(0.94 0.025 205);
+  --accent-foreground: oklch(0.3 0.075 205);
+  --destructive: oklch(0.55 0.2 25);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: oklch(0.91 0.012 245);
+  --input: oklch(0.91 0.012 245);
+  --ring: oklch(0.62 0.09 205);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -116,7 +116,412 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    scroll-behavior: smooth;
+  }
   body {
     @apply bg-background text-foreground antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 22%, transparent);
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+    background-color: color-mix(in oklch, var(--foreground) 18%, transparent);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklch, var(--foreground) 32%, transparent);
+  }
+  img {
+    -webkit-user-drag: none;
+  }
+}
+
+/* ==========================================================================
+   Motion system
+   ========================================================================== */
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gentle-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes badge-bounce {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.35);
+  }
+  70% {
+    transform: scale(0.92);
+  }
+}
+
+@keyframes shimmer-slide {
+  from {
+    transform: translateX(-150%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes shine-sweep {
+  from {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes gradient-pan {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes ping-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  80%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+/* ---------- Entrance animations ---------- */
+
+.storefront-reveal {
+  animation: rise-in 550ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.page-enter {
+  animation: page-enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.storefront-stagger.reveal-visible > *,
+.reveal-visible .storefront-stagger > * {
+  animation: rise-in 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.storefront-stagger.reveal-visible > *:nth-child(2),
+.reveal-visible .storefront-stagger > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.storefront-stagger.reveal-visible > *:nth-child(3),
+.reveal-visible .storefront-stagger > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.storefront-stagger.reveal-visible > *:nth-child(4),
+.reveal-visible .storefront-stagger > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+
+.storefront-stagger.reveal-visible > *:nth-child(n + 5),
+.reveal-visible .storefront-stagger > *:nth-child(n + 5) {
+  animation-delay: 220ms;
+}
+
+.pop-in {
+  animation: pop-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-badge-bounce {
+  animation: badge-bounce 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ---------- Scroll-triggered reveal (used by <Reveal/>) ---------- */
+
+.reveal-init {
+  opacity: 0;
+  transform: translateY(22px);
+  will-change: opacity, transform;
+}
+
+.reveal-init.reveal-from-fade {
+  transform: none;
+}
+
+.reveal-init.reveal-from-scale {
+  transform: scale(0.94);
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 640ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 640ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.reveal-visible.reveal-from-fade {
+  transform: none;
+}
+
+.reveal-visible.reveal-from-scale {
+  transform: scale(1);
+}
+
+/* ---------- Skeletons ---------- */
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in oklch, var(--foreground) 6%, transparent);
+}
+
+.skeleton-shimmer::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklch, var(--foreground) 5%, transparent),
+    transparent
+  );
+  animation: shimmer-slide 1.6s ease-in-out infinite;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.btn-shine::after {
+  position: absolute;
+  inset-block: -40%;
+  inset-inline-start: 0;
+  width: 45%;
+  content: "";
+  background: linear-gradient(
+    90deg,
+    transparent,
+    oklch(1 0 0 / 26%),
+    transparent
+  );
+  opacity: 0;
+  z-index: 1;
+}
+
+.btn-shine:hover::after {
+  opacity: 1;
+  animation: shine-sweep 750ms ease;
+}
+
+.btn-shine:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Gradient & text effects ---------- */
+
+.gradient-text {
+  background: linear-gradient(
+    100deg,
+    var(--primary),
+    color-mix(in oklch, var(--primary) 55%, oklch(0.7 0.12 320)),
+    var(--primary)
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-pan 7s ease-in-out infinite;
+}
+
+.announcement-bar {
+  background-image: linear-gradient(
+    100deg,
+    var(--primary),
+    color-mix(in oklch, var(--primary) 60%, oklch(0.65 0.16 300)),
+    var(--primary)
+  );
+  background-size: 200% 100%;
+  animation: gradient-pan 9s ease-in-out infinite;
+}
+
+/* ---------- Nav link underline ---------- */
+
+.nav-underline {
+  position: relative;
+}
+
+.nav-underline::after {
+  position: absolute;
+  inset-inline: 12%;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--primary);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.nav-underline:hover::after,
+.nav-underline[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* ---------- Section headings ---------- */
+
+.storefront-section-heading {
+  position: relative;
+  padding-inline-start: 1rem;
+}
+
+.storefront-section-heading::before {
+  position: absolute;
+  inset-block: 0.15rem;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    var(--primary),
+    color-mix(in oklch, var(--primary) 25%, transparent)
+  );
+  content: "";
+}
+
+/* ---------- Tiles & cards ---------- */
+
+.product-card {
+  transition:
+    transform 280ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 280ms ease,
+    border-color 280ms ease;
+}
+
+.product-card:hover {
+  transform: translateY(-5px);
+  border-color: color-mix(in oklch, var(--primary) 28%, var(--border));
+  box-shadow:
+    0 1px 2px oklch(0.24 0.04 245 / 5%),
+    0 18px 36px -24px oklch(0.24 0.04 245 / 45%);
+}
+
+.category-tile,
+.brand-tile {
+  transition:
+    transform 280ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 280ms ease,
+    border-color 280ms ease;
+}
+
+.category-tile:hover,
+.brand-tile:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklch, var(--primary) 32%, var(--border));
+  box-shadow: 0 16px 30px -24px oklch(0.24 0.04 245 / 45%);
+}
+
+.card-hover-lift {
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 240ms ease;
+}
+
+.card-hover-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px -20px oklch(0.24 0.04 245 / 40%);
+}
+
+/* ---------- Status ping (e.g. live/open indicators) ---------- */
+
+.status-ping {
+  position: relative;
+}
+
+.status-ping::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: currentColor;
+  content: "";
+  animation: ping-ring 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* ---------- Focus polish ---------- */
+
+:where(a, button, [role="button"], input, select, textarea):focus-visible {
+  transition: outline-color 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

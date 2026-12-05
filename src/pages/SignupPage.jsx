@@ -25,6 +25,7 @@ export function SignupPage() {
     defaultValues: {
       name: '',
       phone: '',
+      whats_app: '',
       email: '',
       password: '',
     },
@@ -53,13 +54,20 @@ export function SignupPage() {
       const formData = new FormData()
       formData.append('name', values.name)
       formData.append('phone', values.phone)
+      if (values.whats_app?.trim()) formData.append('whats_app', values.whats_app.trim())
       formData.append('email', values.email)
       formData.append('password', values.password)
       formData.append('image', imageFile)
       signupMutation.mutate(formData)
       return
     }
-    signupMutation.mutate(values)
+    const payload = { ...values }
+    if (!payload.whats_app?.trim()) {
+      delete payload.whats_app
+    } else {
+      payload.whats_app = payload.whats_app.trim()
+    }
+    signupMutation.mutate(payload)
   }
 
   return (
@@ -87,6 +95,11 @@ export function SignupPage() {
               {errors.phone && (
                 <p className="text-xs text-destructive">{errors.phone.message}</p>
               )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="whats_app">WhatsApp (optional)</Label>
+              <Input id="whats_app" type="tel" {...register('whats_app')} placeholder="+201012345678" />
             </div>
 
             <div className="space-y-1.5">

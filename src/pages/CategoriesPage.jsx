@@ -1,11 +1,18 @@
 import { useMemo, useState } from 'react'
-import { RefreshCw, Search, SlidersHorizontal } from 'lucide-react'
+import { RefreshCw, Search, SearchX, SlidersHorizontal, X } from 'lucide-react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ProductCard } from '@/components/ecommerce/ProductCard'
+import {
+  EmptyState,
+  PageHeader,
+  PaginationBar,
+  ProductGrid,
+  ProductGridSkeleton,
+  StaggerItem,
+} from '@/components/ecommerce/StoreKit'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useGet } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
 import { normalizeCategoryList, normalizeProductList } from '@/lib/normalizers'
@@ -26,21 +33,14 @@ export function CategoriesPage() {
 
   const { data: catResponse } = useGet({
     queryKey: ['categories-all', featuredOnly ? 'featured' : 'all'],
-    url: featuredOnly
-      ? ENDPOINTS.storefront.featuredCategories
-      : ENDPOINTS.storefront.categories,
+    url: featuredOnly ? ENDPOINTS.storefront.featuredCategories : ENDPOINTS.storefront.categories,
     params: { page: 1, limit: 50 },
   })
 
   const categories = useMemo(() => normalizeCategoryList(catResponse), [catResponse])
   const selectedCategory = categories.find((c) => String(c.id) === String(activeCategoryId))
 
-  const {
-    data: prodResponse,
-    isLoading,
-    isError,
-    refetch,
-  } = useGet({
+  const { data: prodResponse, isLoading, isError, refetch } = useGet({
     queryKey: ['category-products', activeCategoryId, page],
     url: ENDPOINTS.products.list,
     params: {
@@ -52,180 +52,159 @@ export function CategoriesPage() {
 
   const pagination = prodResponse?.pagination
 
-  const filteredProducts = useMemo(() => {
-    const normalized = normalizeProductList(prodResponse)
-    const filtered = normalized.filter((product) => {
-      const matchesSearch = product.name
-        .toLowerCase()
-        .includes(searchTerm.trim().toLowerCase())
-      const matchesWishlist = !showWishlistOnly || wishlist.includes(product.id)
-      return matchesSearch && matchesWishlist
-    })
-
-    if (sortBy === 'price-asc') {
-      return [...filtered].sort((a, b) => a.final_price - b.final_price)
-    }
-    if (sortBy === 'price-desc') {
-      return [...filtered].sort((a, b) => b.final_price - a.final_price)
-    }
+  const products = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase()
+    const filtered = normalizeProductList(prodResponse).filter(
+      (p) =>
+        p.name.toLowerCase().includes(term) && (!showWishlistOnly || wishlist.includes(p.id)),
+    )
+    if (sortBy === 'price-asc') return [...filtered].sort((a, b) => a.final_price - b.final_price)
+    if (sortBy === 'price-desc') return [...filtered].sort((a, b) => b.final_price - a.final_price)
     return filtered
   }, [prodResponse, searchTerm, showWishlistOnly, wishlist, sortBy])
 
-  const handleCategorySelect = (id) => {
+  const goToCategory = (id) => {
     setPage(1)
-    if (id === 'all') {
-      navigate('/categories')
-      return
-    }
-    navigate(`/categories/${encodeURIComponent(id)}`)
+    navigate(id === 'all' ? '/categories' : `/categories/${encodeURIComponent(id)}`)
   }
 
+  const hasFilters = Boolean(searchTerm) || showWishlistOnly
+  const title = showWishlistOnly ? 'Wishlist' : selectedCategory?.name || 'All products'
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {selectedCategory?.banner && (
-        <div className="overflow-hidden rounded-2xl border">
-          <img
-            src={selectedCategory.banner}
-            alt={selectedCategory.name}
-            className="h-44 w-full object-cover"
-          />
+        <div className="overflow-hidden rounded-3xl border">
+          <img src={selectedCategory.banner} alt="" className="h-40 w-full object-cover sm:h-56" />
         </div>
       )}
 
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight capitalize">
-            {showWishlistOnly
-              ? 'Wishlist Items'
-              : selectedCategory?.name || 'All Categories'}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {filteredProducts.length} products available
-          </p>
-        </div>
+      <PageHeader title={title} description={undefined} className="capitalize">
+        <p className="text-sm text-muted-foreground normal-case" role="status" aria-live="polite">
+          {isLoading ? 'Loading products…' : `${products.length} products`}
+        </p>
+      </PageHeader>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full sm:w-60">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      {/* Sticky toolbar keeps search, sort and categories within reach while scrolling */}
+      <div className="sticky top-0 z-20 -mx-4 space-y-3 border-b bg-background/90 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/70 sm:mx-0 sm:rounded-2xl sm:border sm:px-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input
+              type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search products..."
+              placeholder="Search products on this page"
+              aria-label="Search products"
               className="pl-9"
             />
           </div>
-
-          <div className="flex w-full items-center gap-2 sm:w-48">
-            <SlidersHorizontal className="size-4 shrink-0 text-muted-foreground" />
-            <Select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-              <option value="default">Sort: Featured</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
+          <div className="flex items-center gap-2 sm:w-56">
+            <SlidersHorizontal className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <Select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort products">
+              <option value="default">Featured</option>
+              <option value="price-asc">Price: low to high</option>
+              <option value="price-desc">Price: high to low</option>
             </Select>
           </div>
-
-          {showWishlistOnly && (
-            <Button variant="outline" onClick={() => setSearchParams({})}>
-              Clear Wishlist Filter
-            </Button>
-          )}
         </div>
-      </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          variant={featuredOnly ? 'default' : 'outline'}
-          onClick={() => {
-            setFeaturedOnly((value) => !value)
-            setPage(1)
-          }}
-        >
-          Featured
-        </Button>
-        <Button
-          size="sm"
-          variant={activeCategoryId === 'all' ? 'default' : 'outline'}
-          onClick={() => {
-            setFeaturedOnly(false)
-            handleCategorySelect('all')
-          }}
-        >
-          All
-        </Button>
-        {categories.map((cat) => (
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Categories">
           <Button
-            key={cat.id}
             size="sm"
-            variant={String(activeCategoryId) === String(cat.id) ? 'default' : 'outline'}
-            onClick={() => handleCategorySelect(cat.id)}
-            className="capitalize"
+            variant={featuredOnly ? 'default' : 'outline'}
+            aria-pressed={featuredOnly}
+            className="shrink-0 rounded-full"
+            onClick={() => {
+              setFeaturedOnly((v) => !v)
+              setPage(1)
+            }}
           >
-            {cat.name}
+            Featured
           </Button>
-        ))}
+          <Button
+            size="sm"
+            variant={activeCategoryId === 'all' ? 'default' : 'outline'}
+            aria-pressed={activeCategoryId === 'all'}
+            className="shrink-0 rounded-full"
+            onClick={() => {
+              setFeaturedOnly(false)
+              goToCategory('all')
+            }}
+          >
+            All
+          </Button>
+          {categories.map((cat) => {
+            const active = String(activeCategoryId) === String(cat.id)
+            return (
+              <Button
+                key={cat.id}
+                size="sm"
+                variant={active ? 'default' : 'outline'}
+                aria-pressed={active}
+                className="shrink-0 rounded-full capitalize"
+                onClick={() => goToCategory(cat.id)}
+              >
+                {cat.name}
+              </Button>
+            )
+          })}
+        </div>
+
+        {hasFilters && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Filters:</span>
+            {searchTerm && (
+              <Button size="sm" variant="secondary" className="h-7 gap-1 rounded-full" onClick={() => setSearchTerm('')}>
+                “{searchTerm}” <X className="size-3" aria-label="Clear search" />
+              </Button>
+            )}
+            {showWishlistOnly && (
+              <Button size="sm" variant="secondary" className="h-7 gap-1 rounded-full" onClick={() => setSearchParams({})}>
+                Wishlist only <X className="size-3" aria-label="Show all products" />
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
-      {isLoading && (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, idx) => (
-            <div key={idx} className="space-y-3 rounded-xl border p-4">
-              <Skeleton className="aspect-square w-full rounded-lg" />
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-5 w-full" />
-              <Skeleton className="h-9 w-full" />
-            </div>
-          ))}
-        </div>
-      )}
+      {isLoading && <ProductGridSkeleton count={8} />}
 
       {isError && (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed py-16 text-center">
-          <p className="font-medium">Unable to load category products right now.</p>
-          <Button variant="outline" onClick={() => refetch()} className="gap-2">
-            <RefreshCw className="size-4" />
-            Retry
-          </Button>
-        </div>
+        <EmptyState
+          icon={RefreshCw}
+          title="We couldn’t load these products"
+          description="Check your connection and try again."
+          action={<Button variant="outline" onClick={() => refetch()} className="gap-2"><RefreshCw className="size-4" />Try again</Button>}
+        />
       )}
 
-      {!isLoading && !isError && filteredProducts.length === 0 && (
-        <div className="rounded-xl border border-dashed py-16 text-center text-muted-foreground">
-          No products matched your filters.
-        </div>
+      {!isLoading && !isError && products.length === 0 && (
+        <EmptyState
+          icon={SearchX}
+          title="No products match your filters"
+          description="Try a shorter search, or clear the filters to see everything."
+          action={
+            hasFilters && (
+              <Button variant="outline" onClick={() => { setSearchTerm(''); setSearchParams({}) }}>
+                Clear filters
+              </Button>
+            )
+          }
+        />
       )}
 
-      {!isLoading && !isError && filteredProducts.length > 0 && (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
+      {!isLoading && !isError && products.length > 0 && (
+        <ProductGrid key={`${activeCategoryId}-${page}-${sortBy}`}>
+          {products.map((product, i) => (
+            <StaggerItem key={product.id} index={i}>
+              <ProductCard product={product} />
+            </StaggerItem>
           ))}
-        </div>
+        </ProductGrid>
       )}
 
-      {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            Previous
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            Page {pagination.page} of {pagination.totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= pagination.totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next
-          </Button>
-        </div>
-      )}
+      <PaginationBar pagination={pagination} page={page} onPageChange={setPage} />
     </div>
   )
 }

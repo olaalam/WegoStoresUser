@@ -8,6 +8,7 @@ export const loginSchema = z.object({
 export const signupSchema = z.object({
   name: z.string().min(2, 'Full name is required'),
   phone: z.string().min(7, 'Phone number is required'),
+  whats_app: z.string().optional(),
   email: z.string().email('Enter a valid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 })

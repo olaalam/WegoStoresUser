@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
-import { useGet, useMutation } from '@/hooks'
+import { useGet, useMutation, useSiteConfig } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
 import { formatPrice } from '@/lib/formatters'
 import { useAuthStore } from '@/stores/useAuthStore'
@@ -17,6 +17,8 @@ export function OrderTrackingPage() {
   const { orderNumber: routeOrderNumber } = useParams()
   const navigate = useNavigate()
   const token = useAuthStore((state) => state.token)
+  const { data: siteConfig } = useSiteConfig()
+  const currency = siteConfig.currency
   const [inputOrder, setInputOrder] = useState(routeOrderNumber || '')
   const [activeOrderNumber, setActiveOrderNumber] = useState(routeOrderNumber || '')
   const [selectedRating, setSelectedRating] = useState(0)
@@ -207,7 +209,7 @@ export function OrderTrackingPage() {
                     <span className="line-clamp-1 text-muted-foreground">
                       {item.quantity}x {item.title}
                     </span>
-                    <span className="font-medium">{formatPrice(item.price)}</span>
+                    <span className="font-medium">{formatPrice(item.price, currency)}</span>
                   </div>
                 ))}
               </div>
@@ -216,7 +218,7 @@ export function OrderTrackingPage() {
 
               <div className="flex justify-between font-bold">
                 <span>Total</span>
-                <span>{formatPrice(displayOrder.final_price ?? displayOrder.total)}</span>
+                <span>{formatPrice(displayOrder.final_price ?? displayOrder.total, currency)}</span>
               </div>
             </CardContent>
           </Card>
