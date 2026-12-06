@@ -49,6 +49,24 @@ export function normalizeProduct(raw, lang = useLocaleStore.getState().lang || '
   const resolvedName = parseLocalizedText(raw.names ?? raw.name ?? raw.title, lang) || 'Product'
   const resolvedDescription = parseLocalizedText(raw.descriptions ?? raw.description, lang)
   const stockVisible = Object.prototype.hasOwnProperty.call(raw, 'stock')
+  const priceTiers = Array.isArray(raw.price_tiers)
+    ? raw.price_tiers.map((tier) => ({
+        ...tier,
+        quantity: Number(tier.quantity ?? 0),
+        price: Number(tier.price ?? 0),
+        tax: Number(tier.tax ?? 0),
+        discount: Number(tier.discount ?? 0),
+        final_price: Number(tier.final_price ?? tier.price ?? 0),
+      }))
+    : []
+  const warranty = raw.warranty && typeof raw.warranty === 'object'
+    ? {
+        ...raw.warranty,
+        text: parseLocalizedText(raw.warranty.text, lang),
+        period: raw.warranty.period ? String(raw.warranty.period) : null,
+        logo: raw.warranty.logo || null,
+      }
+    : null
 
   return {
     ...raw,
@@ -64,6 +82,11 @@ export function normalizeProduct(raw, lang = useLocaleStore.getState().lang || '
     final_price: finalPrice,
     stockVisible,
     stock: stockVisible ? Number(raw.stock ?? 0) : undefined,
+    price_tiers: priceTiers,
+    warrantly_note: raw.warrantly_note
+      ? parseLocalizedText(raw.warrantly_note, lang)
+      : null,
+    warranty,
     before_discount_price: beforeDiscount > finalPrice ? beforeDiscount : null,
     discountPercentage:
       beforeDiscount > 0 && discount > 0
@@ -89,7 +112,26 @@ export function normalizeProduct(raw, lang = useLocaleStore.getState().lang || '
             : [],
         }))
       : [],
-    variants: Array.isArray(raw.variants) ? raw.variants : [],
+    variants: Array.isArray(raw.variants)
+      ? raw.variants.map((variant) => ({
+          ...variant,
+          price: Number(variant.price ?? 0),
+          tax: Number(variant.tax ?? 0),
+          discount: Number(variant.discount ?? 0),
+          final_price: Number(variant.final_price ?? variant.price ?? 0),
+          quantity: Number(variant.quantity ?? 0),
+          price_tiers: Array.isArray(variant.price_tiers)
+            ? variant.price_tiers.map((tier) => ({
+                ...tier,
+                quantity: Number(tier.quantity ?? 0),
+                price: Number(tier.price ?? 0),
+                tax: Number(tier.tax ?? 0),
+                discount: Number(tier.discount ?? 0),
+                final_price: Number(tier.final_price ?? tier.price ?? 0),
+              }))
+            : [],
+        }))
+      : [],
   }
 }
 
@@ -115,9 +157,14 @@ export function normalizeCategoryList(data, lang = useLocaleStore.getState().lan
         : []
 
   return [...list]
-    .map((cat) => ({
-      ...cat,
-      name: parseLocalizedText(cat.names ?? cat.name, lang),
-    }))
+    .map((cat) => {
+      const name = parseLocalizedText(cat.names ?? cat.name, lang)
+      const slug = cat.slug
+        ? String(cat.slug)
+        : name
+          ? name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+          : null
+      return { ...cat, name, slug }
+    })
     .sort((a, b) => (a.order_number ?? 0) - (b.order_number ?? 0))
 }

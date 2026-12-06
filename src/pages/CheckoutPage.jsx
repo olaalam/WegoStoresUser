@@ -20,7 +20,7 @@ export function CheckoutPage() {
   const token = useAuthStore((state) => state.token)
   const customer = useAuthStore((state) => state.customer)
   const clearLocalCart = useCartStore((state) => state.clearCart)
-  const { orderCart, items, uniqueKey } = useCart()
+  const { orderCart, items, uniqueKey, refreshCart } = useCart()
 
   // Payment state: 'cash' or a dynamic payment_method UUID
   const [selectedPaymentOption, setSelectedPaymentOption] = useState('cash')
@@ -99,6 +99,17 @@ export function CheckoutPage() {
     method: 'post',
     invalidateKeys: [['cart'], ['orders']],
     successMessage: 'Order placed successfully!',
+    showErrorToast: false,
+    onError: async (error) => {
+      const status = error?.response?.status
+      const message = error?.normalizedMessage || error?.response?.data?.message
+      if (status === 400 && message) {
+        toast.error(message)
+        await refreshCart()
+        return
+      }
+      toast.error(message || 'Unable to place order')
+    },
     onSuccess: (data) => {
       clearLocalCart()
       if (data?.payment_url) {

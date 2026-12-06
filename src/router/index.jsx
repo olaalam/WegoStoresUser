@@ -4,6 +4,7 @@ import { AboutPage } from '@/pages/AboutPage'
 import { AddressesPage } from '@/pages/AddressesPage'
 import { BrandDetailsPage } from '@/pages/BrandDetailsPage'
 import { BrandsPage } from '@/pages/BrandsPage'
+import { BundlesPage } from '@/pages/BundlesPage'
 import { CartPage } from '@/pages/CartPage'
 import { CategoriesPage } from '@/pages/CategoriesPage'
 import { CheckoutPage } from '@/pages/CheckoutPage'
@@ -31,6 +32,8 @@ export const router = createBrowserRouter([
       // Brands
       { path: 'brands', element: <BrandsPage /> },
       { path: 'brands/:slug', element: <BrandDetailsPage /> },
+      { path: 'bundles', element: <BundlesPage /> },
+      { path: 'bundles/:id', element: <BundlesPage /> },
       { path: 'brand', element: <Navigate to="/brands" replace /> },
       { path: 'brand/:slug', element: <BrandDetailsPage /> },
 

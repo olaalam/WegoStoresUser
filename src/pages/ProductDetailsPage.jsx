@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import {
-  ArrowLeft,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -10,6 +9,7 @@ import {
   Minus,
   PackageX,
   Plus,
+  ShieldCheck,
   ShoppingCart,
   Star,
   Truck,
@@ -27,6 +27,7 @@ import { useCart, useGet, useMutation, useSiteConfig } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
 import { formatPrice } from '@/lib/formatters'
 import { normalizeProduct } from '@/lib/normalizers'
+import { resolveTieredTotalBasePrice } from '@/lib/pricing'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/useAuthStore'
 
@@ -239,6 +240,12 @@ function ProductDetailsContent({ id }) {
   const displayTax = activeVariant?.tax ?? product?.tax ?? 0
   const displayDiscount = activeVariant?.discount ?? product?.discount ?? 0
   const displayFinalPrice = activeVariant?.final_price ?? product?.final_price ?? 0
+  const displayPriceTiers = activeVariant?.price_tiers ?? product?.price_tiers ?? []
+  const tieredBasePrice = resolveTieredTotalBasePrice(
+    displayPrice,
+    quantity,
+    displayPriceTiers,
+  )
   const beforeDiscount = Number(displayPrice) + Number(displayTax)
   const hasDiscount = Number(displayDiscount) > 0 && beforeDiscount > Number(displayFinalPrice)
   const percentOff = hasDiscount ? Math.round((Number(displayDiscount) / beforeDiscount) * 100) : 0
@@ -431,6 +438,30 @@ function ProductDetailsContent({ id }) {
             {variantMutation.isPending && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Updating price" />}
           </div>
 
+          {displayPriceTiers.length > 0 && (
+            <div className="space-y-2 rounded-2xl border bg-muted/20 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-semibold">Quantity prices</p>
+                <p className="text-sm text-muted-foreground">
+                  Selected total: {formatPrice(tieredBasePrice, currency)}
+                </p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {displayPriceTiers.map((tier) => (
+                  <button
+                    type="button"
+                    key={tier.id || tier.quantity}
+                    onClick={() => setQuantity(Number(tier.quantity))}
+                    className="flex items-center justify-between rounded-xl border bg-background px-3 py-2 text-sm transition-colors hover:border-primary"
+                  >
+                    <span>{tier.quantity} pieces</span>
+                    <span className="font-bold">{formatPrice(tier.final_price ?? tier.price, currency)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Stock: green when available, red when low or sold out */}
           <p
             role="status"
@@ -456,6 +487,38 @@ function ProductDetailsContent({ id }) {
                   ? 'In stock'
                   : `In stock (${displayStock} available)`}
           </p>
+
+          {(product.warrantly_note || product.warranty) && (
+            <section className="space-y-3 rounded-2xl border bg-muted/20 p-4 sm:p-5" aria-labelledby="warranty-title">
+              <div className="flex items-center gap-3">
+                {product.warranty?.logo ? (
+                  <img
+                    src={product.warranty.logo}
+                    alt=""
+                    className="size-10 rounded-lg bg-white object-contain p-1"
+                  />
+                ) : (
+                  <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <ShieldCheck className="size-5" aria-hidden="true" />
+                  </span>
+                )}
+                <div>
+                  <h2 id="warranty-title" className="text-sm font-semibold">Warranty</h2>
+                  {product.warranty?.period && (
+                    <p className="text-xs text-muted-foreground">{product.warranty.period}</p>
+                  )}
+                </div>
+              </div>
+              {product.warranty?.text && (
+                <p className="text-sm leading-relaxed text-muted-foreground">{product.warranty.text}</p>
+              )}
+              {product.warrantly_note && (
+                <p className="border-t pt-3 text-sm leading-relaxed text-foreground/80">
+                  {product.warrantly_note}
+                </p>
+              )}
+            </section>
+          )}
 
           {product.description && (
             <section aria-labelledby="desc-title" className="space-y-2 rounded-2xl bg-muted/30 p-4 sm:p-5">
@@ -669,7 +732,7 @@ function ProductDetailsContent({ id }) {
         <div className="mx-auto flex max-w-xl items-center gap-3">
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">Total</p>
-            <p className="text-lg leading-none font-bold">{formatPrice(displayFinalPrice * quantity, currency)}</p>
+            <p className="text-lg leading-none font-bold">{formatPrice(tieredBasePrice, currency)}</p>
           </div>
           <Button type="button" variant="outline" size="icon" className="ms-auto size-11 shrink-0" disabled={actionDisabled} onClick={handleAddToCart} aria-label="Add to cart">
             <ShoppingCart className="size-5" />

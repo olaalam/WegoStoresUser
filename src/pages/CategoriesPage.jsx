@@ -31,22 +31,31 @@ export function CategoriesPage() {
   const showWishlistOnly = searchParams.get('wishlist') === 'true'
   const wishlist = useCartStore((state) => state.wishlist)
 
-  const { data: catResponse } = useGet({
+  const { data: catResponse, isLoading: categoriesLoading } = useGet({
     queryKey: ['categories-all', featuredOnly ? 'featured' : 'all'],
     url: featuredOnly ? ENDPOINTS.storefront.featuredCategories : ENDPOINTS.storefront.categories,
     params: { page: 1, limit: 50 },
   })
 
   const categories = useMemo(() => normalizeCategoryList(catResponse), [catResponse])
-  const selectedCategory = categories.find((c) => String(c.id) === String(activeCategoryId))
+  const selectedCategory = categories.find((c) =>
+    String(c.id) === String(activeCategoryId) ||
+    String(c.slug || '').toLowerCase() === String(activeCategoryId).toLowerCase(),
+  )
+  const resolvedCategoryId = selectedCategory?.id ?? (
+    activeCategoryId !== 'all' && !categoriesLoading && categories.length === 0
+      ? activeCategoryId
+      : null
+  )
 
   const { data: prodResponse, isLoading, isError, refetch } = useGet({
     queryKey: ['category-products', activeCategoryId, page],
     url: ENDPOINTS.products.list,
+    enabled: activeCategoryId === 'all' || Boolean(resolvedCategoryId),
     params: {
       page,
       limit: 12,
-      ...(activeCategoryId !== 'all' ? { category_id: activeCategoryId } : {}),
+      ...(activeCategoryId !== 'all' && resolvedCategoryId ? { category_id: resolvedCategoryId } : {}),
     },
   })
 

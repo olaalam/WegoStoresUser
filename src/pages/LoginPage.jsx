@@ -9,6 +9,7 @@ import { useMutation } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
 import { loginSchema } from '@/schemas/checkoutSchema'
 import { useAuthStore } from '@/stores/useAuthStore'
+import { resolveAuthResponse } from '@/lib/auth'
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -32,9 +33,10 @@ export function LoginPage() {
     invalidateKeys: [['cart'], ['addresses']],
     successMessage: 'Signed in successfully',
     onSuccess: (data, variables) => {
+      const auth = resolveAuthResponse(data)
       setAuth({
-        customer: data?.customer || { name: variables.email, email: variables.email },
-        token: data?.token,
+        customer: auth.customer || { name: variables.email, email: variables.email },
+        token: auth.token,
       })
       navigate('/')
     },

@@ -89,15 +89,26 @@ export function useCart() {
   const items = orderCart?.order_products ?? []
   const itemCount = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
 
-  const addItem = ({ product, valueIds = [], valuesMeta = [], quantity = 1 }) => {
-    addMutation.mutate({
-      product_id: product.id,
-      value_ids: valueIds,
-      quantity,
-      ...(!token ? { unique_key: uniqueKey } : {}),
-      _productMeta: product,
-      _valuesMeta: valuesMeta,
-    })
+  const addItem = ({ product, bundle, valueIds = [], valuesMeta = [], quantity = 1 }) => {
+    if (bundle) {
+      addMutation.mutate({
+        bundle_id: bundle.id,
+        quantity,
+        ...(!token ? { unique_key: uniqueKey } : {}),
+        _productMeta: bundle,
+      })
+      return
+    }
+    if (product) {
+      addMutation.mutate({
+        product_id: product.id,
+        value_ids: valueIds,
+        quantity,
+        ...(!token ? { unique_key: uniqueKey } : {}),
+        _productMeta: product,
+        _valuesMeta: valuesMeta,
+      })
+    }
   }
 
   return {
@@ -106,6 +117,7 @@ export function useCart() {
     items,
     itemCount,
     uniqueKey,
+    refreshCart: cartQuery.refetch,
     addItem,
     updateItem: updateMutation.mutate,
     removeItem: removeMutation.mutate,

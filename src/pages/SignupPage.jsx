@@ -10,6 +10,7 @@ import { useMutation } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
 import { signupSchema } from '@/schemas/checkoutSchema'
 import { useAuthStore } from '@/stores/useAuthStore'
+import { resolveAuthResponse } from '@/lib/auth'
 
 export function SignupPage() {
   const navigate = useNavigate()
@@ -37,13 +38,15 @@ export function SignupPage() {
     invalidateKeys: [['cart'], ['addresses']],
     successMessage: 'Account created successfully!',
     onSuccess: (data, variables) => {
+      const auth = resolveAuthResponse(data)
       setAuth({
-        customer: data?.customer || {
+        customer: auth.customer || {
           name: variables.name,
           phone: variables.phone,
+          whats_app: variables.whats_app,
           email: variables.email,
         },
-        token: data?.token,
+        token: auth.token,
       })
       navigate('/')
     },

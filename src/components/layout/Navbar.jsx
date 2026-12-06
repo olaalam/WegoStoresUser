@@ -40,12 +40,14 @@ const COPY = {
     cart: 'Cart', signIn: 'Sign in', signOut: 'Sign out', orders: 'My orders',
     addresses: 'My addresses', profile: 'My profile', wishlist: 'Wishlist', menu: 'Open menu',
     account: 'Account menu', language: 'Switch language', theme: 'Toggle color theme',
+    bundles: 'Bundles',
   },
   ar: {
     home: 'الرئيسية', categories: 'الفئات', brands: 'الماركات', more: 'المزيد',
     cart: 'السلة', signIn: 'تسجيل الدخول', signOut: 'تسجيل الخروج', orders: 'طلباتي',
     addresses: 'عناويني', profile: 'ملفي الشخصي', wishlist: 'المفضلة', menu: 'فتح القائمة',
     account: 'قائمة الحساب', language: 'تغيير اللغة', theme: 'تغيير المظهر',
+    bundles: 'الباقات',
   },
 }
 
@@ -148,6 +150,7 @@ export function Navbar() {
     const base = [
       { href: '/', label: t.home },
       { href: '/categories', label: t.categories },
+      { href: '/bundles', label: t.bundles },
       { href: '/brands', label: t.brands },
     ]
     const seenHref = new Set(base.map((l) => normalizeHref(l.href)))

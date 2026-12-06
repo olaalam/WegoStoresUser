@@ -23,6 +23,8 @@ export const ENDPOINTS = {
   products: {
     list: '/products',
     publicList: '/products',
+    bundles: '/products/bundles',
+    bundle: (id) => `/products/bundles/${encodeURIComponent(id)}`,
     discounts: '/products/discounts',
     flashDiscounts: '/products/flash-discounts',
     bestSeller: '/products/best-seller',
@@ -50,6 +52,7 @@ export const ENDPOINTS = {
   checkout: {
     submit: '/checkout',
   },
+  popups: '/popups',
   orders: {
     list: '/orders',
     detail: (id) => `/orders/${encodeURIComponent(id)}`,

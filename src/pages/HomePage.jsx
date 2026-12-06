@@ -1,5 +1,7 @@
-import { Flame, Heart, MessageCircle, PackageSearch, Percent, ReceiptText } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import useEmblaCarousel from 'embla-carousel-react'
+import { ChevronLeft, ChevronRight, Flame, Heart, MessageCircle, PackageSearch, Percent, ReceiptText } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   BrandsStripSection,
   CategoriesGridSection,
@@ -8,9 +10,141 @@ import {
 } from '@/components/dynamic/DynamicSectionRenderer'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ProductGridSkeleton } from '@/components/ecommerce/StoreKit'
-import { useThemeAndSections } from '@/hooks'
+import { useGet, useThemeAndSections } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
 import { useLocaleStore } from '@/stores/useLocaleStore'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+
+function StorePopups({ popups, lang }) {
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true })
+  const [selectedIndex, setSelectedIndex] = useState(0)
+
+  const uniquePopups = popups.filter(
+    (popup, index, items) => items.findIndex((item) => item.id === popup.id) === index,
+  )
+
+  useEffect(() => {
+    if (uniquePopups.length === 0) return
+    if (sessionStorage.getItem('wegostores-popups-dismissed') === 'true') return
+    setOpen(true)
+  }, [uniquePopups.length])
+
+  useEffect(() => {
+    if (!emblaApi) return
+    const onSelect = () => setSelectedIndex(emblaApi.selectedScrollSnap())
+    emblaApi.on('select', onSelect)
+    onSelect()
+    return () => emblaApi.off('select', onSelect)
+  }, [emblaApi])
+
+  const closePopup = (isOpen) => {
+    setOpen(isOpen)
+    if (!isOpen) sessionStorage.setItem('wegostores-popups-dismissed', 'true')
+  }
+
+  const handlePopupLink = (link) => {
+    if (!link) return
+    closePopup(false)
+    if (/^https?:\/\//i.test(link)) {
+      window.location.assign(link)
+      return
+    }
+    const destination =
+      link.replace(/\/+$/, '') === '/flash-deals'
+        ? '/offers'
+        : (link.startsWith('/') ? link : `/${link}`)
+    navigate(destination)
+  }
+
+  if (uniquePopups.length === 0) return null
+
+  return (
+    <Dialog open={open} onOpenChange={closePopup}>
+      <DialogContent className="max-w-[calc(100%-1rem)] overflow-hidden p-0 sm:max-w-xl">
+        <DialogHeader className="sr-only">
+          <DialogTitle>{lang === 'ar' ? 'عروض المتجر' : 'Store offers'}</DialogTitle>
+          <DialogDescription>
+            {lang === 'ar' ? 'استعرض العروض المتاحة' : 'Browse available store offers'}
+          </DialogDescription>
+        </DialogHeader>
+        <div ref={emblaRef} className="overflow-hidden">
+          <div className="flex">
+            {uniquePopups.map((popup) => (
+              <article key={popup.id} className="min-w-0 shrink-0 basis-full">
+                {Array.isArray(popup.image) && popup.image.length > 0 ? (
+                  <img
+                    src={popup.image[0]}
+                    alt=""
+                    className="max-h-72 w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-40 items-center justify-center bg-gradient-to-br from-primary/15 via-background to-primary/5 sm:h-52">
+                    <span className="text-5xl font-black text-primary/20">WegoStores</span>
+                  </div>
+                )}
+                <div className="space-y-4 p-5 sm:p-6">
+                  <div className="space-y-2 pe-8">
+                    <h2 className="text-xl font-bold">{popup.name}</h2>
+                    {popup.description && (
+                      <p className="text-sm leading-relaxed text-muted-foreground">{popup.description}</p>
+                    )}
+                  </div>
+                  {popup.link && (
+                    <Button type="button" className="w-full" onClick={() => handlePopupLink(popup.link)}>
+                      {lang === 'ar' ? 'عرض العرض' : 'View offer'}
+                    </Button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+        {uniquePopups.length > 1 && (
+          <div className="flex items-center justify-between border-t px-4 py-3">
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              aria-label={lang === 'ar' ? 'العرض السابق' : 'Previous offer'}
+              onClick={() => emblaApi?.scrollPrev()}
+            >
+              <ChevronLeft className="size-4" />
+            </Button>
+            <div className="flex gap-1.5" aria-label="Popup slides">
+              {uniquePopups.map((popup, index) => (
+                <button
+                  type="button"
+                  key={popup.id}
+                  aria-label={`Go to offer ${index + 1}`}
+                  onClick={() => emblaApi?.scrollTo(index)}
+                  className={`size-2 rounded-full transition-all ${selectedIndex === index ? 'w-5 bg-primary' : 'bg-muted-foreground/30'}`}
+                />
+              ))}
+            </div>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              aria-label={lang === 'ar' ? 'العرض التالي' : 'Next offer'}
+              onClick={() => emblaApi?.scrollNext()}
+            >
+              <ChevronRight className="size-4" />
+            </Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 /* Quick links to the things shoppers look for most. Labels follow the active language. */
 function getShortcuts(lang) {
@@ -52,6 +186,11 @@ function ShortcutsBar({ lang }) {
 export function HomePage() {
   const lang = useLocaleStore((state) => state.lang)
   const { theme, sections, isLoading } = useThemeAndSections({ page: 1, limit: 10 })
+  const { data: popupData } = useGet({
+    queryKey: ['active-popups'],
+    url: ENDPOINTS.popups,
+  })
+  const popups = Array.isArray(popupData?.popups) ? popupData.popups : []
 
   if (isLoading) {
     return (
@@ -71,6 +210,7 @@ export function HomePage() {
 
   return (
     <div data-theme-name={theme?.name || 'default'} className="space-y-12 sm:space-y-16">
+      <StorePopups popups={popups} lang={lang} />
       {/* Backend-driven sections (hero, banners...) come first, then the shortcuts. */}
       <DynamicSectionRenderer sections={sections} />
 

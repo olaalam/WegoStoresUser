@@ -59,14 +59,29 @@ export function CartPage() {
             <li key={item.id} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-left-2 motion-safe:duration-300">
               <Card className="transition-shadow hover:shadow-md">
                 <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-                  <Link to={`/products/${item.product_id}`} className="shrink-0" aria-label={item.name}>
+                  <Link
+                    to={item.product_id ? `/products/${item.product_id}` : '/bundles'}
+                    className="shrink-0"
+                    aria-label={item.name}
+                  >
                     <img src={item.image} alt="" className="size-24 rounded-xl bg-white object-contain p-2" />
                   </Link>
 
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <Link to={`/products/${item.product_id}`} className="line-clamp-2 font-medium hover:underline">
+                    <Link
+                      to={item.product_id ? `/products/${item.product_id}` : '/bundles'}
+                      className="line-clamp-2 font-medium hover:underline"
+                    >
                       {item.name}
                     </Link>
+                    {item.bundle_id && item.bundle?.bundle_items && (
+                      <p className="line-clamp-2 text-xs text-muted-foreground">
+                        {item.bundle.bundle_items
+                          .map((bundleItem) => bundleItem.product?.name)
+                          .filter(Boolean)
+                          .join(' + ')}
+                      </p>
+                    )}
                     {Array.isArray(item.values) && item.values.length > 0 && (
                       <div className="flex flex-wrap gap-1">
                         {item.values.map((val) => (
