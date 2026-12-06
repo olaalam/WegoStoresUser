@@ -9,6 +9,7 @@ import { CartPage } from '@/pages/CartPage'
 import { CategoriesPage } from '@/pages/CategoriesPage'
 import { CheckoutPage } from '@/pages/CheckoutPage'
 import { ContactPage } from '@/pages/ContactPage'
+import { DiscountProductsPage } from '@/pages/DiscountProductsPage'
 import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -52,6 +53,7 @@ export const router = createBrowserRouter([
       { path: 'cart', element: <CartPage /> },
       { path: 'card', element: <Navigate to="/cart" replace /> },
       { path: 'offers', element: <OffersPage /> },
+      { path: 'discounts/:discountId', element: <DiscountProductsPage /> },
       { path: 'checkout', element: <CheckoutPage /> },
       { path: 'orders', element: <OrdersPage /> },
       { path: 'order-tracking', element: <OrderTrackingPage /> },

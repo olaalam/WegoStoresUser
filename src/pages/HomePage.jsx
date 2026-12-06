@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ProductGridSkeleton } from '@/components/ecommerce/StoreKit'
 import { useGet, useThemeAndSections } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
+import { parseLocalizedText } from '@/lib/normalizers'
 import { useLocaleStore } from '@/stores/useLocaleStore'
 import { Button } from '@/components/ui/button'
 import {
@@ -34,7 +35,6 @@ function StorePopups({ popups, lang }) {
 
   useEffect(() => {
     if (uniquePopups.length === 0) return
-    if (sessionStorage.getItem('wegostores-popups-dismissed') === 'true') return
     setOpen(true)
   }, [uniquePopups.length])
 
@@ -48,21 +48,38 @@ function StorePopups({ popups, lang }) {
 
   const closePopup = (isOpen) => {
     setOpen(isOpen)
-    if (!isOpen) sessionStorage.setItem('wegostores-popups-dismissed', 'true')
   }
 
-  const handlePopupLink = (link) => {
-    if (!link) return
+  const handlePopupAction = (popup) => {
+    const type = popup.type || (popup.link ? 'link' : 'without')
     closePopup(false)
-    if (/^https?:\/\//i.test(link)) {
-      window.location.assign(link)
-      return
+    switch (type) {
+      case 'product':
+        if (popup.product_id) navigate(`/products/${encodeURIComponent(popup.product_id)}`)
+        return
+      case 'category':
+        if (popup.category_id) navigate(`/categories/${encodeURIComponent(popup.category_id)}`)
+        return
+      case 'discount':
+        if (popup.discount_id) navigate(`/discounts/${encodeURIComponent(popup.discount_id)}`)
+        return
+      case 'without':
+        return
+      case 'link':
+      default: {
+        const link = popup.link
+        if (!link) return
+        if (/^https?:\/\//i.test(link)) {
+          window.location.assign(link)
+          return
+        }
+        const destination =
+          link.replace(/\/+$/, '') === '/flash-deals'
+            ? '/offers'
+            : (link.startsWith('/') ? link : `/${link}`)
+        navigate(destination)
+      }
     }
-    const destination =
-      link.replace(/\/+$/, '') === '/flash-deals'
-        ? '/offers'
-        : (link.startsWith('/') ? link : `/${link}`)
-    navigate(destination)
   }
 
   if (uniquePopups.length === 0) return null
@@ -93,16 +110,21 @@ function StorePopups({ popups, lang }) {
                 )}
                 <div className="space-y-4 p-5 sm:p-6">
                   <div className="space-y-2 pe-8">
-                    <h2 className="text-xl font-bold">{popup.name}</h2>
+                    <h2 className="text-xl font-bold">{parseLocalizedText(popup.name, lang)}</h2>
                     {popup.description && (
-                      <p className="text-sm leading-relaxed text-muted-foreground">{popup.description}</p>
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        {parseLocalizedText(popup.description, lang)}
+                      </p>
                     )}
                   </div>
-                  {popup.link && (
-                    <Button type="button" className="w-full" onClick={() => handlePopupLink(popup.link)}>
+                  {(popup.type === 'product' && popup.product_id) ||
+                  (popup.type === 'category' && popup.category_id) ||
+                  (popup.type === 'discount' && popup.discount_id) ||
+                  ((popup.type === 'link' || !popup.type) && popup.link) ? (
+                    <Button type="button" className="w-full" onClick={() => handlePopupAction(popup)}>
                       {lang === 'ar' ? 'عرض العرض' : 'View offer'}
                     </Button>
-                  )}
+                  ) : null}
                 </div>
               </article>
             ))}

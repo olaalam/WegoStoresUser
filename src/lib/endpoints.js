@@ -26,6 +26,7 @@ export const ENDPOINTS = {
     bundles: '/products/bundles',
     bundle: (id) => `/products/bundles/${encodeURIComponent(id)}`,
     discounts: '/products/discounts',
+    discount: (discountId) => `/products/discounts/${encodeURIComponent(discountId)}`,
     flashDiscounts: '/products/flash-discounts',
     bestSeller: '/products/best-seller',
     featured: '/products/product-featured',
