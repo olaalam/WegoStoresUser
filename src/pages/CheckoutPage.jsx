@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { UploadCloud } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { useCart, useGet, useMutation, useSiteConfig } from '@/hooks'
+import { useCart, useGet, useMutation } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
 import { formatPrice } from '@/lib/formatters'
 import { useAuthStore } from '@/stores/useAuthStore'
@@ -22,18 +22,12 @@ export function CheckoutPage() {
   const clearLocalCart = useCartStore((state) => state.clearCart)
   const { orderCart, items, uniqueKey, refreshCart } = useCart()
 
-  // Payment state: 'cash' or a dynamic payment_method UUID
-  const [selectedPaymentOption, setSelectedPaymentOption] = useState('cash')
+  const [selectedPaymentOption, setSelectedPaymentOption] = useState('')
   const [receiptFile, setReceiptFile] = useState(null)
   const [walletPhone, setWalletPhone] = useState('')
-
-  // Shipping state (matches backend field names: shiping, shiping_price)
-  const [shipingOption, setShipingOption] = useState('standard')
-
-  // Auth customer address selection
+  const [shipingOption, setShipingOption] = useState('')
   const [selectedAddressId, setSelectedAddressId] = useState('')
 
-  // Guest fields
   const [guestForm, setGuestForm] = useState({
     customer_name: '',
     customer_phone: '',
@@ -45,8 +39,13 @@ export function CheckoutPage() {
     address: '',
     street: '',
     additional_data: '',
-    lat: 30.0561,
-    lng: 31.3412,
+    lat: '',
+    lng: '',
+  })
+
+  const { data: settingsRes } = useGet({
+    queryKey: ['settings'],
+    url: ENDPOINTS.storefront.settings,
   })
 
   const { data: paymentMethodsRes } = useGet({
@@ -73,15 +72,37 @@ export function CheckoutPage() {
     enabled: !token && Boolean(guestForm.city_id),
   })
 
-  const { data: siteConfig } = useSiteConfig()
-  const currency = siteConfig.currency
+  const settings = settingsRes?.settings || {}
+  const currency = settings?.currency || orderCart?.currency || ''
   const paymentMethods = paymentMethodsRes?.payment_methods || []
   const autoPaymentMethods = paymentMethodsRes?.auto_payment_methods || []
   const savedAddresses = addressesRes?.addresses || []
   const cities = citiesRes?.cities || []
   const zones = (zonesRes?.zones || []).filter(
-    (z) => !z.city_id || z.city_id === guestForm.city_id,
+    (z) => !z.city_id || String(z.city_id) === String(guestForm.city_id),
   )
+
+  const paymentOptions = useMemo(() => {
+    const dynamicOpts = paymentMethods.map((pm) => ({
+      key: `dynamic:${pm.id}`,
+      value: String(pm.id),
+      type: 'dynamic',
+      data: pm,
+    }))
+    const autoOpts = autoPaymentMethods.map((pm) => ({
+      key: `auto:${pm.default_name}`,
+      value: pm.default_name,
+      type: 'auto',
+      data: pm,
+    }))
+    return [...dynamicOpts, ...autoOpts]
+  }, [paymentMethods, autoPaymentMethods])
+
+  useEffect(() => {
+    if (!selectedPaymentOption && paymentOptions.length > 0) {
+      setSelectedPaymentOption(paymentOptions[0].value)
+    }
+  }, [paymentOptions, selectedPaymentOption])
 
   const selectedDynamicMethod = paymentMethods.find(
     (pm) => String(pm.id) === String(selectedPaymentOption),
@@ -90,7 +111,17 @@ export function CheckoutPage() {
     (pm) => pm.default_name === selectedPaymentOption,
   )
 
-  const shipingPrice = shipingOption === 'standard' ? 50 : 0
+  const shipingPrice = useMemo(() => {
+    if (shipingOption === 'pickup') return 0
+    if (orderCart?.shiping_price !== undefined && orderCart?.shiping_price !== null) {
+      return Number(orderCart.shiping_price)
+    }
+    if (settings?.shipping_price !== undefined && settings?.shipping_price !== null) {
+      return Number(settings.shipping_price)
+    }
+    return 0
+  }, [shipingOption, orderCart?.shiping_price, settings?.shipping_price])
+
   const cartFinalPrice = Number(orderCart?.final_price ?? 0)
   const grandTotal = Number((cartFinalPrice + shipingPrice).toFixed(2))
 
@@ -141,6 +172,11 @@ export function CheckoutPage() {
       return
     }
 
+    if (!selectedDynamicMethod && !selectedAutoMethod) {
+      toast.error('No payment method available')
+      return
+    }
+
     if (selectedDynamicMethod && !receiptFile) {
       toast.error('Please upload your payment receipt image')
       return
@@ -181,8 +217,8 @@ export function CheckoutPage() {
       floor: guestForm.floor,
       address: guestForm.address,
       street: guestForm.street,
-      lat: Number(guestForm.lat || 30.0561),
-      lng: Number(guestForm.lng || 31.3412),
+      ...(guestForm.lat !== '' ? { lat: Number(guestForm.lat) } : {}),
+      ...(guestForm.lng !== '' ? { lng: Number(guestForm.lng) } : {}),
       ...(guestForm.additional_data ? { additional_data: guestForm.additional_data } : {}),
     }
 
@@ -192,7 +228,7 @@ export function CheckoutPage() {
       formData.append('payment_method_id', selectedDynamicMethod.id)
       formData.append('receipt', receiptFile)
 
-      if (shipingOption !== 'pickup') {
+      if (shipingOption && shipingOption !== 'pickup') {
         formData.append('shiping', shipingOption)
         formData.append('shiping_price', String(shipingPrice))
       }
@@ -219,9 +255,11 @@ export function CheckoutPage() {
         ...(selectedAutoMethod.default_name === 'paymob_wallet' && walletPhone
           ? { wallet_phone: walletPhone }
           : {}),
-        ...(shipingOption !== 'pickup'
+        ...(shipingOption && shipingOption !== 'pickup'
           ? { shiping: shipingOption, shiping_price: shipingPrice }
-          : { shiping: false }),
+          : shipingOption === 'pickup'
+            ? { shiping: false }
+            : {}),
         ...(token
           ? { address_id: selectedAddressId }
           : {
@@ -236,28 +274,7 @@ export function CheckoutPage() {
       }
 
       checkoutMutation.mutate(autoPayload)
-      return
     }
-
-    const jsonPayload = {
-      payment_method: 'cash',
-      ...(shipingOption !== 'pickup'
-        ? { shiping: shipingOption, shiping_price: shipingPrice }
-        : { shiping: false }),
-      ...(token
-        ? { address_id: selectedAddressId }
-        : {
-            unique_key: uniqueKey,
-            customer_name: guestForm.customer_name,
-            customer_phone: guestForm.customer_phone,
-            ...(guestForm.customer_whats_app.trim()
-              ? { customer_whats_app: guestForm.customer_whats_app.trim() }
-              : {}),
-            address: guestAddressObj,
-          }),
-    }
-
-    checkoutMutation.mutate(jsonPayload)
   }
 
   return (
@@ -330,7 +347,6 @@ export function CheckoutPage() {
                     id="customer_name"
                     value={guestForm.customer_name}
                     onChange={(e) => updateGuestField('customer_name', e.target.value)}
-                    placeholder="rerestore Ali"
                   />
                 </div>
 
@@ -340,7 +356,6 @@ export function CheckoutPage() {
                     id="customer_phone"
                     value={guestForm.customer_phone}
                     onChange={(e) => updateGuestField('customer_phone', e.target.value)}
-                    placeholder="+201012345678"
                   />
                 </div>
 
@@ -351,7 +366,6 @@ export function CheckoutPage() {
                     type="tel"
                     value={guestForm.customer_whats_app}
                     onChange={(e) => updateGuestField('customer_whats_app', e.target.value)}
-                    placeholder="+201012345678"
                   />
                 </div>
 
@@ -394,7 +408,6 @@ export function CheckoutPage() {
                     id="address"
                     value={guestForm.address}
                     onChange={(e) => updateGuestField('address', e.target.value)}
-                    placeholder="14 Abbas El Akkad St"
                   />
                 </div>
 
@@ -404,7 +417,6 @@ export function CheckoutPage() {
                     id="street"
                     value={guestForm.street}
                     onChange={(e) => updateGuestField('street', e.target.value)}
-                    placeholder="Abbas El Akkad"
                   />
                 </div>
 
@@ -415,7 +427,6 @@ export function CheckoutPage() {
                       id="building_num"
                       value={guestForm.building_num}
                       onChange={(e) => updateGuestField('building_num', e.target.value)}
-                      placeholder="14"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -424,7 +435,6 @@ export function CheckoutPage() {
                       id="floor"
                       value={guestForm.floor}
                       onChange={(e) => updateGuestField('floor', e.target.value)}
-                      placeholder="3"
                     />
                   </div>
                 </div>
@@ -435,7 +445,6 @@ export function CheckoutPage() {
                     id="additional_data"
                     value={guestForm.additional_data}
                     onChange={(e) => updateGuestField('additional_data', e.target.value)}
-                    placeholder="Near City Stars Mall"
                   />
                 </div>
               </div>
@@ -443,113 +452,68 @@ export function CheckoutPage() {
 
             <Separator />
 
-            <div className="space-y-2">
-              <Label>Delivery / Shipping</Label>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <label className="flex cursor-pointer items-center justify-between rounded-lg border p-3 text-sm hover:bg-muted/40">
-                  <span className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name="shiping"
-                      value="standard"
-                      checked={shipingOption === 'standard'}
-                      onChange={() => setShipingOption('standard')}
-                    />
-                    Standard Courier
-                  </span>
-                  <span className="font-medium">{formatPrice(50, currency)}</span>
-                </label>
-
-                <label className="flex cursor-pointer items-center justify-between rounded-lg border p-3 text-sm hover:bg-muted/40">
-                  <span className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name="shiping"
-                      value="pickup"
-                      checked={shipingOption === 'pickup'}
-                      onChange={() => setShipingOption('pickup')}
-                    />
-                    Store Pickup
-                  </span>
-                  <span className="font-medium">Free</span>
-                </label>
-              </div>
-            </div>
-
             <div className="space-y-3">
               <Label>Payment Method</Label>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <label className="flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm hover:bg-muted/40">
-                  <span className="flex items-center gap-2 font-medium">
-                    <input
-                      type="radio"
-                      name="payment_method"
-                      value="cash"
-                      checked={selectedPaymentOption === 'cash'}
-                      onChange={() => {
-                        setSelectedPaymentOption('cash')
-                        setReceiptFile(null)
-                        setWalletPhone('')
-                      }}
-                    />
-                    Cash on Delivery
-                  </span>
-                  <span className="text-xs text-muted-foreground">Pay when your order arrives</span>
-                </label>
-
-                {paymentMethods.map((pm) => (
-                  <label
-                    key={pm.id}
-                    className="flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm hover:bg-muted/40"
-                  >
-                    <span className="flex items-center gap-2 font-medium">
-                      <input
-                        type="radio"
-                        name="payment_method"
-                        value={pm.id}
-                        checked={String(selectedPaymentOption) === String(pm.id)}
-                        onChange={() => setSelectedPaymentOption(pm.id)}
-                      />
-                      {pm.icon && <img src={pm.icon} alt={pm.name} className="size-4 object-contain" />}
-                      {pm.name}
-                    </span>
-                    {pm.description && (
-                      <span className="text-xs text-muted-foreground">{pm.description}</span>
-                    )}
-                  </label>
-                ))}
-
-                {autoPaymentMethods.map((pm) => (
-                  <label
-                    key={pm.default_name}
-                    className="flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm hover:bg-muted/40"
-                  >
-                    <span className="flex items-center gap-2 font-medium">
-                      <input
-                        type="radio"
-                        name="payment_method"
-                        value={pm.default_name}
-                        checked={selectedPaymentOption === pm.default_name}
-                        onChange={() => {
-                          setSelectedPaymentOption(pm.default_name)
-                          setReceiptFile(null)
-                        }}
-                      />
-                      {pm.logo && (
-                        <img
-                          src={pm.logo}
-                          alt={pm.name}
-                          className="size-5 object-contain"
+              {paymentOptions.length === 0 ? (
+                <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+                  No payment methods available.
+                </p>
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {paymentMethods.map((pm) => (
+                    <label
+                      key={pm.id}
+                      className="flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm hover:bg-muted/40"
+                    >
+                      <span className="flex items-center gap-2 font-medium">
+                        <input
+                          type="radio"
+                          name="payment_method"
+                          value={pm.id}
+                          checked={String(selectedPaymentOption) === String(pm.id)}
+                          onChange={() => {
+                            setSelectedPaymentOption(String(pm.id))
+                            setWalletPhone('')
+                          }}
                         />
+                        {pm.icon && <img src={pm.icon} alt={pm.name} className="size-4 object-contain" />}
+                        {pm.name}
+                      </span>
+                      {pm.description && (
+                        <span className="text-xs text-muted-foreground">{pm.description}</span>
                       )}
-                      {pm.name}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      Online payment
-                    </span>
-                  </label>
-                ))}
-              </div>
+                    </label>
+                  ))}
+
+                  {autoPaymentMethods.map((pm) => (
+                    <label
+                      key={pm.default_name}
+                      className="flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm hover:bg-muted/40"
+                    >
+                      <span className="flex items-center gap-2 font-medium">
+                        <input
+                          type="radio"
+                          name="payment_method"
+                          value={pm.default_name}
+                          checked={selectedPaymentOption === pm.default_name}
+                          onChange={() => {
+                            setSelectedPaymentOption(pm.default_name)
+                            setReceiptFile(null)
+                          }}
+                        />
+                        {pm.logo && (
+                          <img
+                            src={pm.logo}
+                            alt={pm.name}
+                            className="size-5 object-contain"
+                          />
+                        )}
+                        {pm.name}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
 
               {selectedAutoMethod?.default_name === 'paymob_wallet' && (
                 <div className="space-y-1.5 rounded-xl border border-dashed bg-muted/30 p-4">
@@ -558,11 +522,7 @@ export function CheckoutPage() {
                     id="wallet_phone"
                     value={walletPhone}
                     onChange={(event) => setWalletPhone(event.target.value)}
-                    placeholder="01012345678"
                   />
-                  <p className="text-xs text-muted-foreground">
-                    If empty, the customer phone is used automatically.
-                  </p>
                 </div>
               )}
 
@@ -570,7 +530,7 @@ export function CheckoutPage() {
                 <div className="space-y-2 rounded-xl border border-dashed bg-muted/30 p-4">
                   <Label htmlFor="receipt" className="flex items-center gap-2">
                     <UploadCloud className="size-4 text-primary" />
-                    Upload Payment Receipt * (required for {selectedDynamicMethod.name})
+                    Upload Payment Receipt *
                   </Label>
                   <Input
                     id="receipt"
@@ -580,7 +540,7 @@ export function CheckoutPage() {
                   />
                   {receiptFile && (
                     <p className="text-xs text-emerald-600 dark:text-emerald-400">
-                      Attached: {receiptFile.name}
+                      {receiptFile.name}
                     </p>
                   )}
                 </div>
@@ -631,7 +591,7 @@ export function CheckoutPage() {
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Shipping</span>
-            <span>{shipingPrice === 0 ? 'Free' : formatPrice(shipingPrice, currency)}</span>
+            <span>{formatPrice(shipingPrice, currency)}</span>
           </div>
           <Separator />
           <div className="flex justify-between text-base font-bold">
