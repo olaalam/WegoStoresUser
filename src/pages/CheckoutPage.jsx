@@ -330,7 +330,7 @@ export function CheckoutPage() {
                     id="customer_name"
                     value={guestForm.customer_name}
                     onChange={(e) => updateGuestField('customer_name', e.target.value)}
-                    placeholder="Ahmed Ali"
+                    placeholder="rerestore Ali"
                   />
                 </div>
 

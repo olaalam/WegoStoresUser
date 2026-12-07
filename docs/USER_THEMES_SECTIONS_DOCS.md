@@ -23,7 +23,7 @@ Headers:
 
 | Header | Required | Description |
 |---|---:|---|
-| `x-subdomain` | Yes | Tenant subdomain, for example `ahmed` |
+| `x-subdomain` | Yes | Tenant subdomain, for example `rerestore` |
 | `lang` | No | Requested language |
 
 Success response:
@@ -83,7 +83,7 @@ Success response:
         "data": [
           {
             "title": "Summer Offers",
-            "image": "https://api-ahmed.wegostores.com/uploads/banner.png"
+            "image": "https://api-rerestore.wegostores.com/uploads/banner.png"
           }
         ],
         "status": true

@@ -141,7 +141,7 @@ export function ContactPage() {
             >
               <div className="space-y-1.5">
                 <Label htmlFor="f_name">First Name</Label>
-                <Input id="f_name" {...register('f_name')} placeholder="Ahmed" />
+                <Input id="f_name" {...register('f_name')} placeholder="rerestore" />
                 {errors.f_name && (
                   <p className="text-xs text-destructive">{errors.f_name.message}</p>
                 )}
