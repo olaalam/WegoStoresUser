@@ -1,6 +1,7 @@
 import { Store } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useSiteConfig } from '@/hooks/useSiteConfig'
+import { useLocaleStore } from '@/stores/useLocaleStore'
 import { useStoreStatusStore } from '@/stores/useStoreStatusStore'
 import { Navbar } from './Navbar'
 import { StoreUnavailableView } from './StoreUnavailableView'
@@ -9,6 +10,7 @@ const CURRENT_YEAR = new Date().getFullYear()
 
 export function MainLayout() {
   const { data: siteConfig } = useSiteConfig()
+  const lang = useLocaleStore((state) => state.lang)
   const blockedState = useStoreStatusStore((state) => state.blockedState)
   const footer = siteConfig?.footer
   const location = useLocation()
@@ -21,7 +23,7 @@ export function MainLayout() {
         {blockedState ? (
           <StoreUnavailableView blockedState={blockedState} />
         ) : (
-          <div key={location.pathname} className="page-enter">
+          <div key={`${location.pathname}-${lang}`} className="page-enter">
             <Outlet />
           </div>
         )}
