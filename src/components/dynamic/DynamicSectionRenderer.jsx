@@ -164,66 +164,74 @@ function FeaturesBarSection({ data }) {
   )
 }
 
-export function CategoriesGridSection({ data }) {
+export function CategoriesGridSection({ title, limit = 8 }) {
   const lang = useLocaleStore((state) => state.lang)
-  const meta = Array.isArray(data) ? data[0] : data
-  const { data: catResponse, isLoading } = useGet({
-    queryKey: ['home-categories'],
+  const { data, isLoading } = useGet({
+    queryKey: ['categories', 'home', lang, limit],
     url: ENDPOINTS.storefront.categories,
-    params: { page: 1, limit: 8 },
+    params: { page: 1, limit },
   })
 
-  const categories = useMemo(
-    () => normalizeCategoryList(catResponse, lang),
-    [catResponse, lang],
-  )
+  const categories = Array.isArray(data?.categories) ? data.categories : []
 
   return (
-    <Reveal className="space-y-6">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h2 className="storefront-section-heading text-xl font-bold tracking-tight sm:text-2xl">
-            {meta?.title || (lang === 'ar' ? 'تسوق حسب التصنيف' : 'Shop by Category')}
-          </h2>
-        </div>
-        <Button variant="ghost" size="sm" asChild>
-          <Link to="/categories" className="gap-1">
-            {lang === 'ar' ? 'كل التصنيفات' : 'All Categories'}{' '}
-            <ArrowRight className="size-4" />
-          </Link>
-        </Button>
+    <section className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold tracking-tight">
+          {title || (lang === 'ar' ? 'تسوق حسب القسم' : 'Shop by Category')}
+        </h2>
+        <Link
+          to="/categories"
+          className="text-sm font-medium text-primary hover:underline"
+        >
+          {lang === 'ar' ? 'عرض الكل' : 'All Categories'} →
+        </Link>
       </div>
 
       {isLoading ? (
-        <div className="storefront-stagger grid grid-cols-2 gap-4 md:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-28 rounded-xl" />
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, idx) => (
+            <Skeleton key={idx} className="h-44 w-full rounded-2xl" />
           ))}
         </div>
       ) : (
-        <div className="storefront-stagger grid grid-cols-2 gap-4 md:grid-cols-4">
-          {categories.map((cat) => (
-            <Link key={cat.id} to={`/categories/${encodeURIComponent(cat.id)}`}>
-              <Card className="category-tile group h-full overflow-hidden rounded-2xl bg-gradient-to-br from-card to-muted/70">
-                <CardContent className="flex h-full flex-col justify-between gap-3 p-5">
-                  <div className="flex items-center justify-between">
-                    <span className="flex size-10 items-center justify-center rounded-xl bg-primary/8 text-sm font-bold text-primary">
-                      {String(cat.order_number ?? 1).padStart(2, '0')}
-                    </span>
-                    {cat.category_id && (
-                      <Badge variant="outline" className="rounded-full">{lang === 'ar' ? 'فرعي' : 'Sub'}</Badge>
-                    )}
-                  </div>
-                  <h3 className="font-semibold capitalize transition-colors group-hover:text-primary">
-                    {cat.name}
-                  </h3>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {categories.map((category, index) => {
+            const imageSrc = category.cover_image || category.banner
+            const name = parseLocalizedText(category.name, lang)
+
+            return (
+              <Link
+                key={category.id}
+                to={`/categories/${encodeURIComponent(category.id)}`}
+                className="group overflow-hidden rounded-2xl border bg-card transition-all duration-200 hover:border-primary/40 hover:shadow-md"
+              >
+                <div className="aspect-[4/3] w-full overflow-hidden bg-muted">
+                  {imageSrc ? (
+                    <img
+                      src={imageSrc}
+                      alt={name}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none'
+                      }}
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-muted-foreground">
+                      {String(category.order_number ?? index + 1).padStart(2, '0')}
+                    </div>
+                  )}
+                </div>
+                <div className="p-3">
+                  <p className="truncate text-sm font-semibold">{name}</p>
+                </div>
+              </Link>
+            )
+          })}
         </div>
       )}
-    </Reveal>
+    </section>
   )
 }
 
