@@ -15,6 +15,8 @@ export function useGet({
   url,
   params,
   headers,
+  includeLangParam = true,
+  acceptLanguageHeader = false,
   enabled = true,
   showErrorToast = false,
   errorMessage,
@@ -35,8 +37,10 @@ export function useGet({
     queryFn: async ({ signal }) => {
       try {
         const { data } = await client.get(url, {
-          params: { lang, ...params },
-          headers,
+          params: includeLangParam ? { lang, ...params } : params,
+          headers: acceptLanguageHeader
+            ? { 'Accept-Language': lang, ...headers }
+            : headers,
           signal,
         })
         return data

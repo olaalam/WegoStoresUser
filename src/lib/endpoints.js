@@ -2,6 +2,9 @@ export const ENDPOINTS = {
   auth: {
     signup: '/auth/signup',
     login: '/auth/login',
+    forgotPassword: '/auth/forgot-password',
+    verifyCode: '/auth/verify-code',
+    resetPassword: '/auth/reset-password',
   },
   profile: {
     get: '/profile',
@@ -16,9 +19,11 @@ export const ENDPOINTS = {
     theme: '/theme',
     sections: '/sections',
     settings: '/settings',
-    cities: '/cities',
-    zones: '/zones',
-    paymentMethods: '/payment_methods',
+  },
+  lookups: {
+    cities: '/lookups/cities',
+    zones: '/lookups/zones',
+    paymentMethods: '/lookups/payment-methods',
   },
   products: {
     list: '/products',

@@ -77,9 +77,11 @@ See [Settings User API documentation](docs/SETTINGS_USER_API.md).
 ## Automatic payment methods
 
 Checkout supports manual receipt-based methods and online gateways from
-`GET /api/user/payment_methods`.
+`GET /api/user/lookups/payment-methods`.
 
-See [Automatic Payment Methods API documentation](docs/AUTO_PAYMENT_METHODS_API.md).
+Cities, zones, and payment methods are loaded from the User Lookups API.
+See [User Lookups API documentation](docs/USER_LOOKUPS_API.md) and
+[Automatic Payment Methods API documentation](docs/AUTO_PAYMENT_METHODS_API.md).
 
 ## Upsaling and stock validation
 

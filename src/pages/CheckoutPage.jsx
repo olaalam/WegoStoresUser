@@ -49,8 +49,10 @@ export function CheckoutPage() {
   })
 
   const { data: paymentMethodsRes } = useGet({
-    queryKey: ['payment-methods'],
-    url: ENDPOINTS.storefront.paymentMethods,
+    queryKey: ['lookups', 'payment-methods'],
+    url: ENDPOINTS.lookups.paymentMethods,
+    includeLangParam: false,
+    acceptLanguageHeader: true,
   })
 
   const { data: addressesRes } = useGet({
@@ -60,15 +62,19 @@ export function CheckoutPage() {
   })
 
   const { data: citiesRes } = useGet({
-    queryKey: ['cities'],
-    url: ENDPOINTS.storefront.cities,
+    queryKey: ['lookups', 'cities'],
+    url: ENDPOINTS.lookups.cities,
+    includeLangParam: false,
+    acceptLanguageHeader: true,
     enabled: !token,
   })
 
   const { data: zonesRes } = useGet({
-    queryKey: ['zones', guestForm.city_id],
-    url: ENDPOINTS.storefront.zones,
+    queryKey: ['lookups', 'zones', guestForm.city_id],
+    url: ENDPOINTS.lookups.zones,
     params: guestForm.city_id ? { city_id: guestForm.city_id } : undefined,
+    includeLangParam: false,
+    acceptLanguageHeader: true,
     enabled: !token && Boolean(guestForm.city_id),
   })
 

@@ -1,6 +1,7 @@
 # Automatic Payment Methods
 
-`GET /api/user/payment_methods` returns manual and online payment methods.
+`GET /api/user/lookups/payment-methods` returns manual payment methods and active
+automatic payment methods. The request uses the `Accept-Language` header.
 
 ## Manual methods
 
@@ -15,7 +16,8 @@ Submit them with `multipart/form-data`:
 
 ## Automatic methods
 
-The `auto_payment_methods` array contains enabled online gateways:
+The `auto_payment_methods` array contains enabled online gateways and cash on
+delivery:
 
 | `default_name` | Gateway |
 |---|---|
@@ -24,6 +26,7 @@ The `auto_payment_methods` array contains enabled online gateways:
 | `fawry` | Fawry |
 | `gedia` | Geidea |
 | `kashier` | Kashier |
+| `cash` | Cash on Delivery |
 
 Submit JSON using the fixed `default_name` value:
 
