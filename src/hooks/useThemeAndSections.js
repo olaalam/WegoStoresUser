@@ -8,9 +8,11 @@ export function useThemeAndSections({ page = 1, limit = 10 } = {}) {
   })
 
   const sectionsQuery = useGet({
-    queryKey: ['sections'],
+    queryKey: ['sections', page, limit],
     url: ENDPOINTS.storefront.sections,
     params: { page, limit },
+    includeLangParam: false,
+    acceptLanguageHeader: true,
   })
 
   return {
@@ -19,5 +21,7 @@ export function useThemeAndSections({ page = 1, limit = 10 } = {}) {
     pagination: sectionsQuery.data?.pagination ?? null,
     isLoading: themeQuery.isLoading || sectionsQuery.isLoading,
     isError: themeQuery.isError || sectionsQuery.isError,
+    isSectionsError: sectionsQuery.isError,
+    refetchSections: sectionsQuery.refetch,
   }
 }

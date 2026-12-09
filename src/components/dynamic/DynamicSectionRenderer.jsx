@@ -48,7 +48,10 @@ function HeroSliderSection({ data }) {
           {slides.map((slide, idx) => {
             const title = parseLocalizedText(slide.title, lang)
             const subtitle = parseLocalizedText(slide.subtitle, lang)
-            const ctaText = parseLocalizedText(slide.cta_text || slide.ctaLabel, lang)
+            const ctaText = parseLocalizedText(
+              slide.cta_text || slide.cta_button || slide.button || slide.ctaLabel,
+              lang,
+            )
             const ctaLink = slide.cta_link || slide.ctaHref || '/offers'
             const secondaryText = parseLocalizedText(slide.secondaryLabel, lang)
             const secondaryLink = slide.secondaryHref || '/categories'
@@ -346,20 +349,17 @@ export function DynamicSectionRenderer({ sections = [] }) {
     <div className="space-y-14">
       {activeSections.map((section, idx) => {
         const key = (section.type || section.name || '').toLowerCase()
+        let content = null
 
-        if (key === 'hero_banner' || key === 'hero_slider' || key === 'hero') {
-          return <HeroSliderSection key={section.id ?? idx} data={section.data} />
-        }
-        if (key === 'features_bar') {
-          return <FeaturesBarSection key={section.id ?? idx} data={section.data} />
-        }
-        if (key === 'categories_grid' || key === 'categories') {
-          return <CategoriesGridSection key={section.id ?? idx} data={section.data} />
-        }
-        if (key === 'flash_discounts' || key === 'flash_offers') {
-          return (
+        if (key === 'banner' || key === 'hero_banner' || key === 'hero_slider' || key === 'hero') {
+          content = <HeroSliderSection data={section.data} />
+        } else if (key === 'features_bar') {
+          content = <FeaturesBarSection data={section.data} />
+        } else if (key === 'categories_grid' || key === 'categories') {
+          content = <CategoriesGridSection data={section.data} />
+        } else if (key === 'flash_discounts' || key === 'flash_offers') {
+          content = (
             <ProductsFeedSection
-              key={section.id ?? idx}
               data={section.data}
               endpoint={ENDPOINTS.products.flashDiscounts}
               queryKey="home-flash-discounts"
@@ -367,59 +367,60 @@ export function DynamicSectionRenderer({ sections = [] }) {
               badgeIcon={<Flame className="size-5 text-rose-500" />}
             />
           )
-        }
-        if (key === 'discounts') {
-          return (
+        } else if (key === 'discounts') {
+          content = (
             <ProductsFeedSection
-              key={section.id ?? idx}
               data={section.data}
               endpoint={ENDPOINTS.products.discounts}
               queryKey="home-discounts"
               defaultTitle={lang === 'ar' ? 'أحدث الخصومات' : 'Active Discounts'}
             />
           )
-        }
-        if (key === 'products_grid' || key === 'products') {
-          return (
+        } else if (key === 'products_grid' || key === 'products') {
+          content = (
             <ProductsFeedSection
-              key={section.id ?? idx}
               data={section.data}
               endpoint={ENDPOINTS.products.list}
               queryKey="home-products"
               defaultTitle={lang === 'ar' ? 'أحدث المنتجات' : 'Latest Products'}
             />
           )
-        }
-        if (key === 'best_seller' || key === 'best_sellers') {
-          return (
+        } else if (key === 'best_seller' || key === 'best_sellers') {
+          content = (
             <ProductsFeedSection
-              key={section.id ?? idx}
               data={section.data}
               endpoint={ENDPOINTS.products.bestSeller}
               queryKey="home-best-sellers"
               defaultTitle={lang === 'ar' ? 'الأكثر مبيعاً' : 'Best Sellers'}
             />
           )
-        }
-        if (key === 'featured_products' || key === 'product_featured') {
-          return (
+        } else if (key === 'featured_products' || key === 'product_featured') {
+          content = (
             <ProductsFeedSection
-              key={section.id ?? idx}
               data={section.data}
               endpoint={ENDPOINTS.products.featured}
               queryKey="home-featured-products"
               defaultTitle={lang === 'ar' ? 'المنتجات المميزة' : 'Featured Products'}
             />
           )
-        }
-        if (key === 'brands_strip' || key === 'brands') {
-          return <BrandsStripSection key={section.id ?? idx} data={section.data} />
+        } else if (key === 'brands_strip' || key === 'brands') {
+          content = <BrandsStripSection data={section.data} />
+        } else if (Array.isArray(section.data) && section.data.length > 0) {
+          content = <HeroSliderSection data={section.data} />
         }
 
-        if (Array.isArray(section.data) && section.data.length > 0) {
-          return <HeroSliderSection key={section.id ?? idx} data={section.data} />
-        }
-        return null
+        if (!content) return null
+
+        const sectionTheme =
+          typeof section.theme_name === 'string' && section.theme_name.trim()
+            ? section.theme_name.trim().toLowerCase()
+            : 'default'
+
+        return (
+          <div key={section.id ?? idx} data-section-theme={sectionTheme}>
+            {content}
+          </div>
+        )
       })}
     </div>
   )
