@@ -117,8 +117,8 @@ export function ProductCard({ product }) {
 
         {/* Info */}
         <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
-          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span className="truncate">{brandName || '\u00A0'}</span>
+          <div className="black-template-product-meta flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="black-template-product-brand truncate">{brandName || '\u00A0'}</span>
             {rating > 0 && (
               <span className="flex shrink-0 items-center gap-1 font-medium text-foreground">
                 <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />

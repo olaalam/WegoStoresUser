@@ -1,6 +1,9 @@
-import { Store } from 'lucide-react'
+import { Loader2, Store } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { StorefrontTemplate } from '@/components/templates/StorefrontTemplate'
+import { useGet } from '@/hooks/useGet'
 import { useSiteConfig } from '@/hooks/useSiteConfig'
+import { ENDPOINTS } from '@/lib/endpoints'
 import { useLocaleStore } from '@/stores/useLocaleStore'
 import { useStoreStatusStore } from '@/stores/useStoreStatusStore'
 import { Navbar } from './Navbar'
@@ -10,26 +13,43 @@ const CURRENT_YEAR = new Date().getFullYear()
 
 export function MainLayout() {
   const { data: siteConfig } = useSiteConfig()
+  const themeQuery = useGet({
+    queryKey: ['theme'],
+    url: ENDPOINTS.storefront.theme,
+  })
   const lang = useLocaleStore((state) => state.lang)
   const blockedState = useStoreStatusStore((state) => state.blockedState)
   const footer = siteConfig?.footer
   const location = useLocation()
+  const themeName = themeQuery.data?.theme?.name
+
+  if (themeQuery.isLoading) {
+    return (
+      <div
+        className="flex min-h-screen items-center justify-center bg-background text-muted-foreground"
+        role="status"
+        aria-label="Loading storefront theme"
+      >
+        <Loader2 className="size-6 animate-spin" />
+      </div>
+    )
+  }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <StorefrontTemplate name={themeName}>
       <Navbar />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <main className="black-template-main mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         {blockedState ? (
           <StoreUnavailableView blockedState={blockedState} />
         ) : (
-          <div key={`${location.pathname}-${lang}`} className="page-enter">
+          <div key={`${location.pathname}-${lang}`} className="page-enter black-template-page">
             <Outlet />
           </div>
         )}
       </main>
 
-      <footer className="border-t bg-card">
+      <footer className="black-template-footer border-t bg-card">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-5 lg:px-8">
           <div className="space-y-3 lg:col-span-2">
             <Link to="/" className="group flex items-center gap-2 font-bold">
@@ -88,7 +108,7 @@ export function MainLayout() {
           © {CURRENT_YEAR} {siteConfig?.storeName || 'WegoStores'}. All rights reserved.
         </div>
       </footer>
-    </div>
+    </StorefrontTemplate>
   )
 }
 

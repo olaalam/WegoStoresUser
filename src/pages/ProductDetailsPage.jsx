@@ -97,7 +97,7 @@ function ReviewCard({ review }) {
     ? new Date(review.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
     : null
   return (
-    <article className="space-y-2 rounded-2xl border bg-card p-4">
+    <article className="black-template-review-card space-y-2 rounded-2xl border bg-card p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
@@ -318,7 +318,7 @@ function ProductDetailsContent({ id }) {
   const actionHint = isOutOfStock ? 'Out of stock' : mustChooseVariant ? 'Select options' : null
 
   return (
-    <div className="space-y-14 pb-24 lg:pb-0">
+    <div className="black-template-product-page space-y-14 pb-24 lg:pb-0">
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
         <Link to="/" className="hover:text-foreground">Home</Link>
@@ -334,10 +334,10 @@ function ProductDetailsContent({ id }) {
         <span className="line-clamp-1 max-w-48 text-foreground" aria-current="page">{product.name}</span>
       </nav>
 
-      <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
+      <div className="black-template-product-layout grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
         {/* ── Gallery ── */}
-        <div className="space-y-3 lg:sticky lg:top-24">
-          <div className="group relative overflow-hidden rounded-3xl border bg-white">
+        <div className="black-template-product-gallery space-y-3 lg:sticky lg:top-24">
+          <div className="black-template-product-image group relative overflow-hidden rounded-3xl border bg-white">
             {hasDiscount && (
               <Badge variant="destructive" className="absolute start-4 top-4 z-10 px-2.5 py-1 text-sm font-bold">
                 -{percentOff}%
@@ -402,7 +402,7 @@ function ProductDetailsContent({ id }) {
         </div>
 
         {/* ── Details ── */}
-        <div className="flex flex-col gap-5">
+        <div className="black-template-product-info flex flex-col gap-5">
           <div className="flex flex-wrap gap-2">
             {product.category && <Badge variant="secondary" className="capitalize">{product.category}</Badge>}
             {brandName && <Badge variant="outline">{brandName}</Badge>}
@@ -425,7 +425,7 @@ function ProductDetailsContent({ id }) {
           )}
 
           {/* Price */}
-          <div className="flex flex-wrap items-baseline gap-x-3" aria-live="polite">
+          <div className="black-template-product-price flex flex-wrap items-baseline gap-x-3" aria-live="polite">
             <span className="text-4xl font-extrabold tracking-tight">{formatPrice(displayFinalPrice, currency)}</span>
             {hasDiscount && (
               <>
@@ -647,7 +647,7 @@ function ProductDetailsContent({ id }) {
       </div>
 
       {/* ── Reviews ── */}
-      <section id="reviews" className="scroll-mt-24 space-y-6" aria-labelledby="reviews-title">
+      <section id="reviews" className="black-template-reviews scroll-mt-24 space-y-6" aria-labelledby="reviews-title">
         <div className="flex items-center gap-3 border-b pb-4">
           <h2 id="reviews-title" className="text-2xl font-bold tracking-tight">Customer reviews</h2>
           {reviews.length > 0 && (

@@ -8,13 +8,14 @@ import {
   Menu,
   Moon,
   Package,
+  Search,
   ShoppingBag,
   Store,
   Sun,
   User,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -54,8 +55,8 @@ const COPY = {
 /* "/brands/", "/brands?x=1" and "/brands" count as the same destination */
 const normalizeHref = (href) => (href || '/').split('?')[0].replace(/\/+$/, '') || '/'
 
-/* How many links stay inline on laptop screens; the rest move into "More" below xl */
-const INLINE_LINKS = 3
+/* Keep core links inline and secondary backend links in More to protect header space. */
+const INLINE_LINKS = 4
 
 function CountBadge({ count }) {
   if (!count) return null
@@ -119,12 +120,14 @@ function MobileLink({ item, onNavigate }) {
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [searchTerm, setSearchTerm] = useState('')
   const { data: siteConfig } = useSiteConfig()
   const { itemCount } = useCart()
   const wishlistCount = useCartStore((state) => state.wishlist.length)
   const { customer, logout } = useAuthStore()
   const { lang, toggleLang } = useLocaleStore()
   const { resolvedTheme, setTheme } = useTheme()
+  const navigate = useNavigate()
 
   const t = COPY[lang === 'ar' ? 'ar' : 'en']
   const announcement = siteConfig?.announcementBar
@@ -171,11 +174,18 @@ export function Navbar() {
   const initial = (customer?.name || customer?.email || 'A').charAt(0).toUpperCase()
   const closeMobile = () => setMobileOpen(false)
   const toggleTheme = () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')
+  const submitSearch = (event) => {
+    event.preventDefault()
+    const query = searchTerm.trim()
+    if (!query) return
+    navigate(`/products?search=${encodeURIComponent(query)}`)
+    setSearchTerm('')
+  }
 
   return (
     <header
       className={cn(
-        'sticky top-0 z-40 border-b bg-background/90 backdrop-blur-xl transition-shadow duration-300',
+        'black-template-header sticky top-0 z-40 border-b bg-background/90 backdrop-blur-xl transition-shadow duration-300',
         scrolled ? 'shadow-md shadow-slate-950/5' : 'shadow-none',
       )}
     >
@@ -193,7 +203,7 @@ export function Navbar() {
         </div>
       )}
 
-      <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="black-template-header-inner mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* ── Left: menu, logo, links ── */}
         <div className="flex min-w-0 items-center gap-2 lg:gap-6">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -204,10 +214,10 @@ export function Navbar() {
             </SheetTrigger>
             <SheetContent
               side={lang === 'ar' ? 'right' : 'left'}
-              className="flex w-[85vw] max-w-sm flex-col gap-0 p-0"
+              className="black-template-mobile-menu flex w-[85vw] max-w-sm flex-col gap-0 p-0"
             >
-              <SheetHeader className="border-b p-5 text-start">
-                <SheetTitle className="capitalize">{brandTitle}</SheetTitle>
+              <SheetHeader className="black-template-mobile-menu-header border-b p-5 text-start">
+                <SheetTitle className="black-template-mobile-menu-wordmark capitalize">{brandTitle}</SheetTitle>
               </SheetHeader>
 
               <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Main">
@@ -272,18 +282,18 @@ export function Navbar() {
                 <Store className="size-[18px]" aria-hidden="true" />
               </span>
             )}
-            <span className="max-w-32 truncate text-base capitalize sm:max-w-44 sm:text-lg">{brandTitle}</span>
+            <span className="black-template-wordmark max-w-32 truncate text-base capitalize sm:max-w-44 sm:text-lg">{brandTitle}</span>
           </Link>
 
           <nav className="hidden items-center lg:flex" aria-label="Main">
-            {links.map((item, i) => (
-              <DesktopLink key={item.href} item={item} className={i >= INLINE_LINKS ? 'hidden xl:flex' : undefined} />
+            {links.slice(0, INLINE_LINKS).map((item) => (
+              <DesktopLink key={item.href} item={item} />
             ))}
 
             {links.length > INLINE_LINKS && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="h-9 gap-1 px-3 text-sm font-medium text-muted-foreground xl:hidden">
+                  <Button variant="ghost" className="h-9 gap-1 px-3 text-sm font-medium text-muted-foreground">
                     {t.more}
                     <ChevronDown className="size-4" aria-hidden="true" />
                   </Button>
@@ -303,14 +313,27 @@ export function Navbar() {
           </nav>
         </div>
 
+        <form className="black-template-search hidden" role="search" onSubmit={submitSearch}>
+          <input
+            type="search"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder={lang === 'ar' ? 'ابحث عن المنتجات...' : 'Search for products...'}
+            aria-label={lang === 'ar' ? 'ابحث عن المنتجات' : 'Search for products'}
+          />
+          <button type="submit" aria-label={lang === 'ar' ? 'بحث' : 'Search'}>
+            <Search className="size-4" aria-hidden="true" />
+          </button>
+        </form>
+
         {/* ── Right: actions ── */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-          <Button variant="ghost" size="sm" onClick={toggleLang} aria-label={t.language} className="hidden gap-1.5 px-2.5 text-xs font-semibold uppercase sm:inline-flex">
+          <Button variant="ghost" size="sm" onClick={toggleLang} aria-label={t.language} className="black-template-secondary-action hidden gap-1.5 px-2.5 text-xs font-semibold uppercase sm:inline-flex">
             <Globe className="size-4" aria-hidden="true" />
             {lang}
           </Button>
 
-          <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={t.theme} className="relative hidden sm:inline-flex">
+          <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={t.theme} className="black-template-secondary-action relative hidden sm:inline-flex">
             <Sun className="size-4 scale-100 transition-all dark:scale-0" />
             <Moon className="absolute size-4 scale-0 transition-all dark:scale-100" />
           </Button>

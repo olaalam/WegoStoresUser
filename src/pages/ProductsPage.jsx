@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { RefreshCw, Search, SearchX, SlidersHorizontal, X } from 'lucide-react'
 import { ProductCard } from '@/components/ecommerce/ProductCard'
 import {
@@ -17,8 +18,27 @@ import { publicApi } from '@/lib/axios'
 import { normalizeProductList } from '@/lib/normalizers'
 
 export function ProductsPage() {
-  const [searchTerm, setSearchTerm] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const routeSearchTerm = searchParams.get('search') || ''
+  const [searchState, setSearchState] = useState(() => ({
+    routeTerm: routeSearchTerm,
+    value: routeSearchTerm,
+  }))
+  const searchTerm =
+    searchState.routeTerm === routeSearchTerm ? searchState.value : routeSearchTerm
   const [sortBy, setSortBy] = useState('default')
+
+  const setSearchTerm = (value) => setSearchState({ routeTerm: routeSearchTerm, value })
+  const clearSearch = () => {
+    setSearchTerm('')
+    if (routeSearchTerm) {
+      setSearchParams((current) => {
+        const next = new URLSearchParams(current)
+        next.delete('search')
+        return next
+      }, { replace: true })
+    }
+  }
 
   const { data: prodResponse, isLoading, isError, refetch } = useGet({
     queryKey: ['public-products'],
@@ -39,15 +59,15 @@ export function ProductsPage() {
   const hasFilters = Boolean(searchTerm)
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="All Products">
+    <div className="black-template-products-page space-y-6">
+      <PageHeader title="All Products" className="black-template-catalog-heading">
         <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
           {isLoading ? 'Loading products…' : `${products.length} products`}
         </p>
       </PageHeader>
 
       {/* toolbar */}
-      <div className="sticky top-0 z-20 -mx-4 space-y-3 border-b bg-background/90 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/70 sm:mx-0 sm:rounded-2xl sm:border sm:px-4">
+      <div className="black-template-products-toolbar sticky top-0 z-20 -mx-4 space-y-3 border-b bg-background/90 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/70 sm:mx-0 sm:rounded-2xl sm:border sm:px-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search
@@ -84,7 +104,7 @@ export function ProductsPage() {
               size="sm"
               variant="secondary"
               className="h-7 gap-1 rounded-full"
-              onClick={() => setSearchTerm('')}
+              onClick={clearSearch}
             >
               "{searchTerm}" <X className="size-3" aria-label="Clear search" />
             </Button>
@@ -114,7 +134,7 @@ export function ProductsPage() {
           description="Try a different search term."
           action={
             hasFilters && (
-              <Button variant="outline" onClick={() => setSearchTerm('')}>
+              <Button variant="outline"               onClick={clearSearch}>
                 Clear search
               </Button>
             )

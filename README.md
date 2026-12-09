@@ -38,6 +38,8 @@ and the browser `Origin` header so the backend can resolve the tenant.
 
 The APIs use `useThemeAndSections()` in `src/hooks/useThemeAndSections.js`.
 The home page renders active sections through `DynamicSectionRenderer`.
+`theme.name` selects a storefront template from `src/components/templates/`;
+the `black` template styles the shared shell and all storefront routes.
 
 See [User Theme and Sections API documentation](docs/USER_THEMES_SECTIONS_DOCS.md).
 

@@ -207,7 +207,7 @@ function ShortcutsBar({ lang }) {
 
 export function HomePage() {
   const lang = useLocaleStore((state) => state.lang)
-  const { theme, sections, isLoading } = useThemeAndSections({ page: 1, limit: 10 })
+  const { sections, isLoading } = useThemeAndSections({ page: 1, limit: 10 })
   const { data: popupData } = useGet({
     queryKey: ['active-popups'],
     url: ENDPOINTS.popups,
@@ -231,7 +231,7 @@ export function HomePage() {
   const sectionTypes = new Set(sections.map((s) => (s.type || s.name || '').toLowerCase()))
 
   return (
-    <div data-theme-name={theme?.name || 'default'} className="space-y-12 sm:space-y-16">
+    <div className="space-y-12 sm:space-y-16">
       <StorePopups popups={popups} lang={lang} />
       {/* Backend-driven sections (hero, banners...) come first, then the shortcuts. */}
       <DynamicSectionRenderer sections={sections} />

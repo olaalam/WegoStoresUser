@@ -13,8 +13,9 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { useGet } from '@/hooks'
+import { useGet, useSiteConfig } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
+import { formatPrice } from '@/lib/formatters'
 import { normalizeCategoryList, normalizeProductList } from '@/lib/normalizers'
 import { useCartStore } from '@/stores/useCartStore'
 import { useLocaleStore } from '@/stores/useLocaleStore'
@@ -27,9 +28,11 @@ export function CategoriesPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [sortBy, setSortBy] = useState('default')
   const [featuredOnly, setFeaturedOnly] = useState(false)
+  const [maxPrice, setMaxPrice] = useState(null)
 
   const lang = useLocaleStore((state) => state.lang)
   const isAr = lang === 'ar'
+  const { data: siteConfig } = useSiteConfig()
   const activeCategoryId = categoryId ? decodeURIComponent(categoryId) : 'all'
   const showWishlistOnly = searchParams.get('wishlist') === 'true'
   const wishlist = useCartStore((state) => state.wishlist)
@@ -65,23 +68,45 @@ export function CategoriesPage() {
 
   const pagination = prodResponse?.pagination
 
+  const listedProducts = useMemo(
+    () => normalizeProductList(prodResponse),
+    [prodResponse],
+  )
+  const priceMaximum = Math.max(
+    0,
+    ...listedProducts.map((product) => Number(product.final_price)).filter(Number.isFinite),
+  )
+
   const products = useMemo(() => {
     const term = searchTerm.trim().toLowerCase()
-    const filtered = normalizeProductList(prodResponse).filter(
+    const filtered = listedProducts.filter(
       (p) =>
-        p.name.toLowerCase().includes(term) && (!showWishlistOnly || wishlist.includes(p.id)),
+        p.name.toLowerCase().includes(term) &&
+        (!showWishlistOnly || wishlist.includes(p.id)) &&
+        (maxPrice === null || p.final_price <= maxPrice),
     )
     if (sortBy === 'price-asc') return [...filtered].sort((a, b) => a.final_price - b.final_price)
     if (sortBy === 'price-desc') return [...filtered].sort((a, b) => b.final_price - a.final_price)
     return filtered
-  }, [prodResponse, searchTerm, showWishlistOnly, wishlist, sortBy])
+  }, [listedProducts, searchTerm, showWishlistOnly, wishlist, maxPrice, sortBy])
 
   const goToCategory = (id) => {
     setPage(1)
+    setFeaturedOnly(false)
     navigate(id === 'all' ? '/categories' : `/categories/${encodeURIComponent(id)}`)
   }
 
-  const hasFilters = Boolean(searchTerm) || showWishlistOnly
+  const hasFilters =
+    Boolean(searchTerm) || showWishlistOnly || featuredOnly || maxPrice !== null
+  const clearFilters = () => {
+    setSearchTerm('')
+    setSortBy('default')
+    setFeaturedOnly(false)
+    setMaxPrice(null)
+    setPage(1)
+    if (activeCategoryId !== 'all') navigate('/categories')
+    if (showWishlistOnly) setSearchParams({})
+  }
   const title = showWishlistOnly
     ? isAr
       ? 'المفضلة'
@@ -91,9 +116,9 @@ export function CategoriesPage() {
   const showBanner = Boolean(bannerImage && !showWishlistOnly)
 
   return (
-    <div className="space-y-6">
+    <div className="black-template-products-page black-template-catalog">
       {showBanner ? (
-        <section className="group relative overflow-hidden rounded-2xl border border-border/60 bg-muted shadow-sm sm:rounded-3xl">
+        <section dir={isAr ? 'rtl' : 'ltr'} className="black-template-category-banner group relative overflow-hidden rounded-2xl border border-border/60 bg-muted shadow-sm sm:rounded-3xl">
           {/* Aspect ratio scales with the screen: taller on phones, a wide strip on desktop,
               capped so it never pushes the products too far down */}
           <div className="relative aspect-[16/10] max-h-[360px] min-h-[180px] w-full sm:aspect-[21/9] lg:aspect-[16/5]">
@@ -154,17 +179,106 @@ export function CategoriesPage() {
           </div>
         </section>
       ) : (
-        <PageHeader title={title} description={undefined} className="capitalize">
+        <PageHeader
+          title={title}
+          description={undefined}
+          dir={isAr ? 'rtl' : 'ltr'}
+          className="black-template-catalog-heading capitalize"
+        >
           <p className="text-sm text-muted-foreground normal-case" role="status" aria-live="polite">
             {isLoading ? 'Loading products…' : `${products.length} products`}
           </p>
         </PageHeader>
       )}
 
-      {/* Sticky toolbar keeps search, sort and categories within reach while scrolling */}
-      <div className="sticky top-0 z-20 -mx-4 space-y-3 border-b bg-background/90 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/70 sm:mx-0 sm:rounded-2xl sm:border sm:px-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
+      <aside
+        dir={isAr ? 'rtl' : 'ltr'}
+        className="black-template-catalog-sidebar"
+        aria-label={isAr ? 'تصفية المنتجات' : 'Product filters'}
+      >
+        <div className="black-template-filter-heading">
+          <h2>{isAr ? 'التصفية' : 'Filters'}</h2>
+          <Button type="button" size="sm" variant="ghost" onClick={clearFilters}>
+            {isAr ? 'مسح الكل' : 'Clear all'}
+          </Button>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">{isAr ? 'التصنيفات' : 'Categories'}</h3>
+            <Button
+              type="button"
+              size="sm"
+              variant={featuredOnly ? 'default' : 'outline'}
+              aria-pressed={featuredOnly}
+              onClick={() => {
+                setFeaturedOnly((value) => !value)
+                setPage(1)
+              }}
+            >
+              {isAr ? 'المميزة' : 'Featured'}
+            </Button>
+          </div>
+          <nav className="black-template-category-nav" aria-label={isAr ? 'التصنيفات' : 'Categories'}>
+            <Button
+              type="button"
+              variant="ghost"
+              aria-pressed={activeCategoryId === 'all'}
+              onClick={() => goToCategory('all')}
+            >
+              {isAr ? 'كل المنتجات' : 'All products'}
+            </Button>
+            {categories.map((cat) => {
+              const active = String(activeCategoryId) === String(cat.id)
+              return (
+                <Button
+                  type="button"
+                  key={cat.id}
+                  variant="ghost"
+                  aria-pressed={active}
+                  className="capitalize"
+                  onClick={() => goToCategory(cat.id)}
+                >
+                  {cat.name}
+                </Button>
+              )
+            })}
+          </nav>
+        </div>
+
+        <fieldset className="black-template-price-filter">
+          <legend>{isAr ? 'السعر' : 'Price'}</legend>
+          <label htmlFor="category-max-price" className="text-sm text-muted-foreground">
+            {isAr ? 'حتى' : 'Up to'}{' '}
+            {formatPrice(maxPrice ?? priceMaximum, siteConfig.currency)}
+          </label>
+          <input
+            id="category-max-price"
+            type="range"
+            min="0"
+            max={Math.max(1, priceMaximum)}
+            step={Math.max(1, Math.ceil(priceMaximum / 100))}
+            value={maxPrice ?? priceMaximum}
+            disabled={priceMaximum <= 0}
+            onChange={(event) => {
+              setMaxPrice(Number(event.target.value))
+              setPage(1)
+            }}
+          />
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>{formatPrice(0, siteConfig.currency)}</span>
+            <span>{formatPrice(priceMaximum, siteConfig.currency)}</span>
+          </div>
+        </fieldset>
+      </aside>
+
+      <section
+        dir={isAr ? 'rtl' : 'ltr'}
+        className="black-template-catalog-results"
+        aria-label={isAr ? 'المنتجات' : 'Products'}
+      >
+        <div className="black-template-products-toolbar sticky top-24 z-20 mb-6 flex flex-col gap-3 rounded-2xl border bg-background/90 p-3 backdrop-blur sm:flex-row sm:items-center">
+          <div className="relative min-w-0 flex-1">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
@@ -172,146 +286,111 @@ export function CategoriesPage() {
             <Input
               type="search"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search products on this page"
-              aria-label="Search products"
+              onChange={(event) => {
+                setSearchTerm(event.target.value)
+                setPage(1)
+              }}
+              placeholder={isAr ? 'ابحث عن المنتجات في هذه الصفحة' : 'Search products on this page'}
+              aria-label={isAr ? 'ابحث عن المنتجات' : 'Search products'}
               className="pl-9"
             />
           </div>
           <div className="flex items-center gap-2 sm:w-56">
-            <SlidersHorizontal
-              className="size-4 shrink-0 text-muted-foreground"
-              aria-hidden="true"
-            />
+            <SlidersHorizontal className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <Select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              aria-label="Sort products"
+              onChange={(event) => setSortBy(event.target.value)}
+              aria-label={isAr ? 'ترتيب المنتجات' : 'Sort products'}
             >
-              <option value="default">Featured</option>
-              <option value="price-asc">Price: low to high</option>
-              <option value="price-desc">Price: high to low</option>
+              <option value="default">{isAr ? 'الأكثر تميزًا' : 'Featured'}</option>
+              <option value="price-asc">{isAr ? 'السعر: من الأقل للأعلى' : 'Price: low to high'}</option>
+              <option value="price-desc">{isAr ? 'السعر: من الأعلى للأقل' : 'Price: high to low'}</option>
             </Select>
           </div>
         </div>
 
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Categories">
-          <Button
-            size="sm"
-            variant={featuredOnly ? 'default' : 'outline'}
-            aria-pressed={featuredOnly}
-            className="shrink-0 rounded-full"
-            onClick={() => {
-              setFeaturedOnly((v) => !v)
-              setPage(1)
-            }}
-          >
-            Featured
-          </Button>
-          <Button
-            size="sm"
-            variant={activeCategoryId === 'all' ? 'default' : 'outline'}
-            aria-pressed={activeCategoryId === 'all'}
-            className="shrink-0 rounded-full"
-            onClick={() => {
-              setFeaturedOnly(false)
-              goToCategory('all')
-            }}
-          >
-            All
-          </Button>
-          {categories.map((cat) => {
-            const active = String(activeCategoryId) === String(cat.id)
-            return (
-              <Button
-                key={cat.id}
-                size="sm"
-                variant={active ? 'default' : 'outline'}
-                aria-pressed={active}
-                className="shrink-0 rounded-full capitalize"
-                onClick={() => goToCategory(cat.id)}
-              >
-                {cat.name}
-              </Button>
-            )
-          })}
-        </div>
-
         {hasFilters && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Filters:</span>
+          <div className="mb-5 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">{isAr ? 'الفلاتر:' : 'Filters:'}</span>
             {searchTerm && (
               <Button
+                type="button"
                 size="sm"
                 variant="secondary"
                 className="h-7 gap-1 rounded-full"
                 onClick={() => setSearchTerm('')}
               >
-                “{searchTerm}” <X className="size-3" aria-label="Clear search" />
+                “{searchTerm}” <X className="size-3" aria-label={isAr ? 'مسح البحث' : 'Clear search'} />
               </Button>
             )}
             {showWishlistOnly && (
               <Button
+                type="button"
                 size="sm"
                 variant="secondary"
                 className="h-7 gap-1 rounded-full"
                 onClick={() => setSearchParams({})}
               >
-                Wishlist only <X className="size-3" aria-label="Show all products" />
+                {isAr ? 'المفضلة فقط' : 'Wishlist only'} <X className="size-3" aria-hidden="true" />
+              </Button>
+            )}
+            {maxPrice !== null && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                className="h-7 gap-1 rounded-full"
+                onClick={() => setMaxPrice(null)}
+              >
+                {isAr ? 'السعر' : 'Price'} <X className="size-3" aria-hidden="true" />
               </Button>
             )}
           </div>
         )}
-      </div>
 
-      {isLoading && <ProductGridSkeleton count={8} />}
+        {isLoading && <ProductGridSkeleton count={8} />}
 
-      {isError && (
-        <EmptyState
-          icon={RefreshCw}
-          title="We couldn’t load these products"
-          description="Check your connection and try again."
-          action={
-            <Button variant="outline" onClick={() => refetch()} className="gap-2">
-              <RefreshCw className="size-4" />
-              Try again
-            </Button>
-          }
-        />
-      )}
-
-      {!isLoading && !isError && products.length === 0 && (
-        <EmptyState
-          icon={SearchX}
-          title="No products match your filters"
-          description="Try a shorter search, or clear the filters to see everything."
-          action={
-            hasFilters && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setSearchTerm('')
-                  setSearchParams({})
-                }}
-              >
-                Clear filters
+        {isError && (
+          <EmptyState
+            icon={RefreshCw}
+            title={isAr ? 'تعذر تحميل المنتجات' : 'We couldn’t load these products'}
+            description={isAr ? 'تحقق من الاتصال وحاول مرة أخرى.' : 'Check your connection and try again.'}
+            action={
+              <Button variant="outline" onClick={() => refetch()} className="gap-2">
+                <RefreshCw className="size-4" />
+                {isAr ? 'إعادة المحاولة' : 'Try again'}
               </Button>
-            )
-          }
-        />
-      )}
+            }
+          />
+        )}
 
-      {!isLoading && !isError && products.length > 0 && (
-        <ProductGrid key={`${activeCategoryId}-${page}-${sortBy}`}>
-          {products.map((product, i) => (
-            <StaggerItem key={product.id} index={i}>
-              <ProductCard product={product} />
-            </StaggerItem>
-          ))}
-        </ProductGrid>
-      )}
+        {!isLoading && !isError && products.length === 0 && (
+          <EmptyState
+            icon={SearchX}
+            title={isAr ? 'لا توجد منتجات مطابقة للفلاتر' : 'No products match your filters'}
+            description={isAr ? 'جرّب بحثًا آخر أو امسح الفلاتر لعرض جميع المنتجات.' : 'Try a different search or clear the filters to see everything.'}
+            action={
+              hasFilters && (
+                <Button type="button" variant="outline" onClick={clearFilters}>
+                  {isAr ? 'مسح الفلاتر' : 'Clear filters'}
+                </Button>
+              )
+            }
+          />
+        )}
 
-      <PaginationBar pagination={pagination} page={page} onPageChange={setPage} />
+        {!isLoading && !isError && products.length > 0 && (
+          <ProductGrid key={`${activeCategoryId}-${page}-${sortBy}`} className="storefront-stagger">
+            {products.map((product, index) => (
+              <StaggerItem key={product.id} index={index}>
+                <ProductCard product={product} />
+              </StaggerItem>
+            ))}
+          </ProductGrid>
+        )}
+
+        <PaginationBar pagination={pagination} page={page} onPageChange={setPage} />
+      </section>
     </div>
   )
 }
