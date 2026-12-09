@@ -53,7 +53,7 @@ export function ProductCard({ product }) {
   return (
     <>
       <article
-        className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card transition-all duration-300 motion-safe:hover:-translate-y-1 hover:shadow-lg focus-within:shadow-lg"
+        className="product-card group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card transition-all duration-300 motion-safe:hover:-translate-y-1 hover:shadow-lg focus-within:shadow-lg"
         aria-label={product.name}
       >
         {/* Image */}

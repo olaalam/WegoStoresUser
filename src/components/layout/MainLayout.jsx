@@ -37,7 +37,7 @@ export function MainLayout() {
 
   return (
     <StorefrontTemplate name={themeName}>
-      <Navbar />
+      <Navbar themeName={themeName} />
 
       <main className="black-template-main mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         {blockedState ? (

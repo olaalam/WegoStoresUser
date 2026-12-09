@@ -53,10 +53,10 @@ When no theme is selected:
 ```
 
 The storefront reads `theme.name` and selects the matching component from
-`src/components/templates/StorefrontTemplate.jsx`. The `black` theme is applied
-to the shared header, every route, and the footer; unknown names use the default
-template. Keep reusable storefront templates in this folder so they can be
-copied into the admin project.
+`src/components/templates/StorefrontTemplate.jsx`. The `black`, `blue`, and
+`new` themes are applied to the shared header, every route, and the footer;
+unknown names use the default template. Keep reusable storefront templates in
+this folder so they can be copied into the admin project.
 
 ## Get User Sections
 

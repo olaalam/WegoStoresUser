@@ -4,7 +4,6 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ProductCard } from '@/components/ecommerce/ProductCard'
 import {
   EmptyState,
-  PageHeader,
   PaginationBar,
   ProductGrid,
   ProductGridSkeleton,
@@ -98,6 +97,8 @@ export function CategoriesPage() {
 
   const hasFilters =
     Boolean(searchTerm) || showWishlistOnly || featuredOnly || maxPrice !== null
+  const selectedMaxPrice = maxPrice ?? priceMaximum
+  const priceProgress = priceMaximum > 0 ? (selectedMaxPrice / priceMaximum) * 100 : 0
   const clearFilters = () => {
     setSearchTerm('')
     setSortBy('default')
@@ -116,7 +117,10 @@ export function CategoriesPage() {
   const showBanner = Boolean(bannerImage && !showWishlistOnly)
 
   return (
-    <div className="black-template-products-page black-template-catalog">
+    <div
+      dir={isAr ? 'rtl' : 'ltr'}
+      className="black-template-products-page black-template-catalog"
+    >
       {showBanner ? (
         <section dir={isAr ? 'rtl' : 'ltr'} className="black-template-category-banner group relative overflow-hidden rounded-2xl border border-border/60 bg-muted shadow-sm sm:rounded-3xl">
           {/* Aspect ratio scales with the screen: taller on phones, a wide strip on desktop,
@@ -179,16 +183,43 @@ export function CategoriesPage() {
           </div>
         </section>
       ) : (
-        <PageHeader
-          title={title}
-          description={undefined}
-          dir={isAr ? 'rtl' : 'ltr'}
-          className="black-template-catalog-heading capitalize"
-        >
-          <p className="text-sm text-muted-foreground normal-case" role="status" aria-live="polite">
-            {isLoading ? 'Loading products…' : `${products.length} products`}
-          </p>
-        </PageHeader>
+        <section className="category-page-intro">
+          <div className="category-page-intro-copy">
+            <p className="category-page-eyebrow">
+              {isAr ? 'تسوق حسب المجموعة' : 'SHOP THE COLLECTION'}
+            </p>
+            <h1 className="capitalize">{title}</h1>
+            <p className="category-page-description">
+              {showWishlistOnly
+                ? isAr
+                  ? 'منتجاتك المحفوظة في مكان واحد.'
+                  : 'Your saved items, gathered in one place.'
+                : activeCategoryId !== 'all'
+                  ? isAr
+                    ? 'اكتشف المنتجات المختارة بعناية لهذا القسم.'
+                    : 'Explore products selected for this collection.'
+                  : isAr
+                    ? 'اكتشف مجموعتنا الكاملة واعثر على ما يناسبك.'
+                    : 'Explore the collection and find something you will love.'}
+            </p>
+          </div>
+          <div
+            className="category-page-count"
+            role="status"
+            aria-live="polite"
+          >
+            <strong>{isLoading ? '—' : products.length}</strong>
+            <span>
+              {isLoading
+                ? isAr
+                  ? 'جارٍ التحميل'
+                  : 'Loading'
+                : isAr
+                  ? 'منتج'
+                  : 'Products'}
+            </span>
+          </div>
+        </section>
       )}
 
       <aside
@@ -246,26 +277,32 @@ export function CategoriesPage() {
           </nav>
         </div>
 
-        <fieldset className="black-template-price-filter">
+        <fieldset className="black-template-price-filter blue-template-price-filter new-template-price-filter">
           <legend>{isAr ? 'السعر' : 'Price'}</legend>
-          <label htmlFor="category-max-price" className="text-sm text-muted-foreground">
-            {isAr ? 'حتى' : 'Up to'}{' '}
-            {formatPrice(maxPrice ?? priceMaximum, siteConfig.currency)}
-          </label>
+          <div className="blue-template-price-value new-template-price-value">
+            <label htmlFor="category-max-price" className="text-sm text-muted-foreground">
+              {isAr ? 'حتى' : 'Up to'}
+            </label>
+            <output htmlFor="category-max-price">
+              {formatPrice(selectedMaxPrice, siteConfig.currency)}
+            </output>
+          </div>
           <input
             id="category-max-price"
             type="range"
+            className="blue-template-price-range new-template-price-range"
             min="0"
             max={Math.max(1, priceMaximum)}
             step={Math.max(1, Math.ceil(priceMaximum / 100))}
-            value={maxPrice ?? priceMaximum}
+            value={selectedMaxPrice}
             disabled={priceMaximum <= 0}
+            style={{ '--range-progress': `${priceProgress}%` }}
             onChange={(event) => {
               setMaxPrice(Number(event.target.value))
               setPage(1)
             }}
           />
-          <div className="flex justify-between text-xs text-muted-foreground">
+          <div className="blue-template-price-bounds new-template-price-bounds flex justify-between text-xs text-muted-foreground">
             <span>{formatPrice(0, siteConfig.currency)}</span>
             <span>{formatPrice(priceMaximum, siteConfig.currency)}</span>
           </div>

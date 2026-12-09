@@ -117,7 +117,7 @@ function MobileLink({ item, onNavigate }) {
   )
 }
 
-export function Navbar() {
+export function Navbar({ themeName }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
@@ -130,6 +130,8 @@ export function Navbar() {
   const navigate = useNavigate()
 
   const t = COPY[lang === 'ar' ? 'ar' : 'en']
+  const isBlueTemplate = typeof themeName === 'string' && themeName.trim().toLowerCase() === 'blue'
+  const isNewTemplate = typeof themeName === 'string' && themeName.trim().toLowerCase() === 'new'
   const announcement = siteConfig?.announcementBar
   const activeSubdomain = resolveSubdomain()
   const brandTitle =
@@ -214,7 +216,11 @@ export function Navbar() {
             </SheetTrigger>
             <SheetContent
               side={lang === 'ar' ? 'right' : 'left'}
-              className="black-template-mobile-menu flex w-[85vw] max-w-sm flex-col gap-0 p-0"
+              className={cn(
+                'black-template-mobile-menu flex w-[85vw] max-w-sm flex-col gap-0 p-0',
+                isBlueTemplate && 'blue-template-mobile-menu',
+                isNewTemplate && 'new-template-mobile-menu',
+              )}
             >
               <SheetHeader className="black-template-mobile-menu-header border-b p-5 text-start">
                 <SheetTitle className="black-template-mobile-menu-wordmark capitalize">{brandTitle}</SheetTitle>
