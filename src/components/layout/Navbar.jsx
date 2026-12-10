@@ -8,6 +8,7 @@ import {
   Menu,
   Moon,
   Package,
+  RotateCcw,
   ShoppingBag,
   Store,
   Sun,
@@ -37,14 +38,14 @@ import { useLocaleStore } from '@/stores/useLocaleStore'
 const COPY = {
   en: {
     home: 'Home', categories: 'Categories', brands: 'Brands', more: 'More',
-    cart: 'Cart', signIn: 'Sign in', signOut: 'Sign out', orders: 'My orders',
+    cart: 'Cart', signIn: 'Sign in', signOut: 'Sign out', orders: 'My orders', refunds: 'My refunds',
     addresses: 'My addresses', profile: 'My profile', wishlist: 'Wishlist', menu: 'Open menu',
     account: 'Account menu', language: 'Switch language', theme: 'Toggle color theme',
     bundles: 'Bundles',
   },
   ar: {
     home: 'الرئيسية', categories: 'الفئات', brands: 'الماركات', more: 'المزيد',
-    cart: 'السلة', signIn: 'تسجيل الدخول', signOut: 'تسجيل الخروج', orders: 'طلباتي',
+    cart: 'السلة', signIn: 'تسجيل الدخول', signOut: 'تسجيل الخروج', orders: 'طلباتي', refunds: 'الاسترجاعات',
     addresses: 'عناويني', profile: 'ملفي الشخصي', wishlist: 'المفضلة', menu: 'فتح القائمة',
     account: 'قائمة الحساب', language: 'تغيير اللغة', theme: 'تغيير المظهر',
     bundles: 'الباقات',
@@ -234,6 +235,9 @@ export function Navbar() {
                     <NavLink to="/orders" onClick={closeMobile} className="flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium hover:bg-muted">
                       <Package className="size-5" />{t.orders}
                     </NavLink>
+                    <NavLink to="/refunds" onClick={closeMobile} className="flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium hover:bg-muted">
+                      <RotateCcw className="size-5" />{t.refunds}
+                    </NavLink>
                     <NavLink to="/addresses" onClick={closeMobile} className="flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium hover:bg-muted">
                       <MapPin className="size-5" />{t.addresses}
                     </NavLink>
@@ -352,6 +356,9 @@ export function Navbar() {
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link to="/orders" className="gap-2"><Package className="size-4" />{t.orders}</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/refunds" className="gap-2"><RotateCcw className="size-4" />{t.refunds}</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link to="/addresses" className="gap-2"><MapPin className="size-4" />{t.addresses}</Link>

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { RefundRequestDialog } from '@/components/refunds/RefundRequestDialog'
 import { useGet, useMutation, useSiteConfig } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
 import { formatPrice } from '@/lib/formatters'
@@ -284,6 +285,20 @@ export function OrderTrackingPage() {
                     </Button>
                   </>
                 )}
+              </CardContent>
+            </Card>
+          )}
+
+          {token && displayOrder && (
+            <Card className="md:col-span-3">
+              <CardHeader>
+                <CardTitle className="text-base">Refunds</CardTitle>
+                <CardDescription>
+                  Request a refund for one or more items from this order.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RefundRequestDialog order={order} />
               </CardContent>
             </Card>
           )}

@@ -19,6 +19,7 @@ export const ENDPOINTS = {
     cities: '/cities',
     zones: '/zones',
     paymentMethods: '/payment_methods',
+    trackingPixels: '/lookups/tracking',
   },
   products: {
     list: '/products',
@@ -60,6 +61,11 @@ export const ENDPOINTS = {
     rate: '/orders/rate',
     // Legacy public tracking endpoint. Keep for guest/order-number tracking.
     track: (orderId) => `/orders/track/${encodeURIComponent(orderId)}`,
+  },
+  refunds: {
+    list: '/refunds',
+    detail: (id) => `/refunds/${encodeURIComponent(id)}`,
+    create: '/refunds',
   },
   // Optional CMS / Contact endpoints (extend on backend when ready)
   pages: {

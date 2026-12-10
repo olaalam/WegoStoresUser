@@ -19,6 +19,7 @@ import { OrdersPage } from '@/pages/OrdersPage'
 import { OrderTrackingPage } from '@/pages/OrderTrackingPage'
 import { PrivacyPolicyPage } from '@/pages/PrivacyPolicyPage'
 import { ProfilePage } from '@/pages/ProfilePage'
+import { RefundsPage } from '@/pages/RefundsPage'
 import { ProductDetailsPage } from '@/pages/ProductDetailsPage'
 import { SignupPage } from '@/pages/SignupPage'
 import { TermsPage } from '@/pages/TermsPage'
@@ -64,6 +65,7 @@ export const router = createBrowserRouter([
       { path: 'signup', element: <SignupPage /> },
       { path: 'profile', element: <ProfilePage /> },
       { path: 'addresses', element: <AddressesPage /> },
+      { path: 'refunds', element: <RefundsPage /> },
 
       // Info & Legal CMS Pages
       { path: 'about-us', element: <AboutPage /> },
