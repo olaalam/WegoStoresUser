@@ -172,6 +172,7 @@ function QuickViewBody({ product: cardProduct, onClose }) {
         <DialogHeader className="space-y-2 text-start">
           <div className="flex flex-wrap items-center gap-2">
             {brandName && <Badge variant="outline">{brandName}</Badge>}
+            {product.custom_label && <Badge>{product.custom_label}</Badge>}
             {Number(discount) > 0 && (
               <Badge variant="destructive">Save {formatPrice(discount, currency)}</Badge>
             )}

@@ -406,6 +406,7 @@ function ProductDetailsContent({ id }) {
           <div className="flex flex-wrap gap-2">
             {product.category && <Badge variant="secondary" className="capitalize">{product.category}</Badge>}
             {brandName && <Badge variant="outline">{brandName}</Badge>}
+            {product.custom_label && <Badge>{product.custom_label}</Badge>}
           </div>
 
           <h1 className="text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl">{product.name}</h1>

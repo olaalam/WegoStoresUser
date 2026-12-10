@@ -33,3 +33,12 @@ Returns published products where `is_featured === true`.
 
 Both endpoints use the same product object format and stock visibility rules as the
 other public product APIs.
+
+## Custom labels
+
+Product responses from the user and public product endpoints may include a
+`custom_label` string containing the label translated for the active `lang`.
+The value is `null` when no custom label is assigned.
+
+The frontend normalizes this field and displays it on product cards, quick view,
+and product details. Labels are hidden when the API returns `null`.

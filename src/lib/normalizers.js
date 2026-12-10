@@ -71,6 +71,7 @@ export function normalizeProduct(raw, lang = useLocaleStore.getState().lang || '
   return {
     ...raw,
     id: raw.id ?? raw._id,
+    custom_label: raw.custom_label == null ? null : String(raw.custom_label),
     name: resolvedName,
     title: resolvedName,
     description: resolvedDescription,

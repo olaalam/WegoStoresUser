@@ -78,6 +78,7 @@ export function ProductCard({ product }) {
 
           <div className="absolute inset-x-2 top-2 flex items-start justify-between">
             <div className="pointer-events-none flex flex-col gap-1">
+              {product.custom_label && <Badge>{product.custom_label}</Badge>}
               {hasDiscount && <Badge variant="destructive">-{percentOff}%</Badge>}
               {outOfStock && <Badge variant="secondary">Out of stock</Badge>}
             </div>
