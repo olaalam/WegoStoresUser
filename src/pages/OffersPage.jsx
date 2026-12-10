@@ -52,7 +52,7 @@ export function OffersPage() {
 
   return (
     <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-950 via-red-900 to-amber-800 p-8 text-white sm:p-12">
+      <section className="black-template-offers-hero relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-950 via-red-900 to-amber-800 p-8 text-white sm:p-12">
         <Flame
           className="absolute -right-6 -bottom-8 size-48 text-white/10 motion-safe:animate-pulse"
           aria-hidden="true"

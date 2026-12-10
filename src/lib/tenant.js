@@ -6,7 +6,7 @@ const IPV4_REGEX = /^\d{1,3}(\.\d{1,3}){3}$/
  * 2. Wildcard root domain configured via `VITE_ROOT_DOMAIN` (e.g. `zara.wegostores.com`)
  * 3. Local wildcard host (e.g. `zara.localhost:5173`)
  * 4. Custom domains return no subdomain and use `resolveCustomDomain()`
- * 5. On local environments (`localhost` / `127.0.0.1` / Vite dev), defaults to `VITE_SUBDOMAIN` or `'ahmed'`
+ * 5. On local environments (`localhost` / `127.0.0.1` / Vite dev), defaults to `VITE_SUBDOMAIN` or `'rerestore'`
  */
 export function resolveSubdomain() {
   const envFallback = import.meta.env.VITE_SUBDOMAIN?.trim().toLowerCase()
@@ -48,7 +48,7 @@ export function resolveSubdomain() {
       IPV4_REGEX.test(host)
 
     if (isLocalHost || import.meta.env.DEV) {
-      return envFallback || 'ahmed'
+      return envFallback || 'rerestore'
     }
   }
 

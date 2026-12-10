@@ -7,7 +7,8 @@ Public storefront routes for reading the selected theme and active homepage sect
 - Base prefix: `/api/user`
 - Authentication: not required
 - Tenant header: `x-subdomain`
-- Optional language header/query: `lang`
+- Theme language header: `lang`
+- Sections language header: `Accept-Language`
 
 Store status errors:
 
@@ -23,7 +24,7 @@ Headers:
 
 | Header | Required | Description |
 |---|---:|---|
-| `x-subdomain` | Yes | Tenant subdomain, for example `ahmed` |
+| `x-subdomain` | Yes | Tenant subdomain, for example `rerestore` |
 | `lang` | No | Requested language |
 
 Success response:
@@ -51,6 +52,12 @@ When no theme is selected:
 }
 ```
 
+The storefront reads `theme.name` and selects the matching component from
+`src/components/templates/StorefrontTemplate.jsx`. The `black`, `blue`, and
+`new` themes are applied to the shared header, every route, and the footer;
+unknown names use the default template. Keep reusable storefront templates in
+this folder so they can be copied into the admin project.
+
 ## Get User Sections
 
 `GET /api/user/sections`
@@ -60,7 +67,7 @@ Headers:
 | Header | Required | Description |
 |---|---:|---|
 | `x-subdomain` | Yes | Tenant subdomain |
-| `lang` | No | Requested language |
+| `Accept-Language` | No | Requested language, `ar` or `en` |
 
 Query parameters:
 
@@ -68,7 +75,6 @@ Query parameters:
 |---|---|---:|---|
 | `page` | integer string | `1` | Page number |
 | `limit` | integer string | `10` | Number of sections |
-| `lang` | string | - | Optional language |
 
 Success response:
 
@@ -80,10 +86,14 @@ Success response:
       {
         "id": "770e8400-e29b-41d4-a716-446655440001",
         "name": "hero_banner",
+        "theme_name": "black",
+        "type": "banner",
+        "order": 1,
+        "settings": {},
         "data": [
           {
             "title": "Summer Offers",
-            "image": "https://api-ahmed.wegostores.com/uploads/banner.png"
+            "image": "https://api-rerestore.wegostores.com/uploads/banner.png"
           }
         ],
         "status": true
@@ -93,14 +103,19 @@ Success response:
       "total": 1,
       "page": 1,
       "limit": 10,
-      "totalPages": 1
+      "pages": 1
     }
   }
 }
 ```
 
-Only active sections with `status === true` should be displayed. The project renderer also
-guards against `status === false`.
+The endpoint returns active sections ordered by `order` and creation date. Each
+section's `theme_name` is normalized and exposed by the renderer as
+`data-section-theme`, allowing section-specific CSS. The shared storefront
+template is still selected from the `/theme` response.
+
+Only active sections with `status === true` should be displayed. The project
+renderer also guards against `status === false`.
 
 ## Frontend usage
 
@@ -110,6 +125,10 @@ import { useThemeAndSections } from '@/hooks'
 const { theme, sections, pagination, isLoading, isError } =
   useThemeAndSections({ page: 1, limit: 10 })
 ```
+
+The home page displays a **Load more sections** button while
+`pagination.page < pagination.pages`. Page and limit are part of the sections
+query key, so each page is fetched and cached separately.
 
 Supported section names include:
 

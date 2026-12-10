@@ -207,14 +207,62 @@ function ShortcutsBar({ lang }) {
 
 export function HomePage() {
   const lang = useLocaleStore((state) => state.lang)
-  const { theme, sections, isLoading } = useThemeAndSections({ page: 1, limit: 10 })
+  const [sectionStates, setSectionStates] = useState({})
+  const currentSectionState = sectionStates[lang] ?? {
+    page: 1,
+    sections: [],
+    pagination: null,
+  }
+  const {
+    sections: responseSections,
+    pagination,
+    isLoading,
+    isSectionsError,
+    refetchSections,
+  } = useThemeAndSections({ page: currentSectionState.page, limit: 10 })
   const { data: popupData } = useGet({
     queryKey: ['active-popups'],
     url: ENDPOINTS.popups,
   })
   const popups = Array.isArray(popupData?.popups) ? popupData.popups : []
+  const sectionsById = new Map(
+    currentSectionState.sections.map((section, index) => [
+      section.id ?? `${section.name || section.type}:${section.order ?? index}`,
+      section,
+    ]),
+  )
+  responseSections.forEach((section, index) => {
+    const key = section.id ?? `${section.name || section.type}:${section.order ?? index}`
+    sectionsById.set(key, section)
+  })
+  const sections = [...sectionsById.values()]
+  const sectionPagination = pagination ?? currentSectionState.pagination
 
-  if (isLoading) {
+  const loadMoreSections = () => {
+    if (isSectionsError) {
+      refetchSections()
+      return
+    }
+
+    setSectionStates((currentStates) => {
+      const currentState = currentStates[lang] ?? currentSectionState
+      if (!sectionPagination || currentState.page >= sectionPagination.pages) {
+        return currentStates
+      }
+
+      return {
+        ...currentStates,
+        [lang]: {
+          ...currentState,
+          page: currentState.page + 1,
+          sections,
+          pagination: sectionPagination,
+        },
+      }
+    })
+  }
+
+  if (isLoading && sections.length === 0) {
     return (
       <div className="space-y-10" aria-busy="true" aria-label="Loading store">
         <Skeleton className="h-72 w-full rounded-3xl" />
@@ -231,10 +279,39 @@ export function HomePage() {
   const sectionTypes = new Set(sections.map((s) => (s.type || s.name || '').toLowerCase()))
 
   return (
-    <div data-theme-name={theme?.name || 'default'} className="space-y-12 sm:space-y-16">
+    <div className="space-y-12 sm:space-y-16">
       <StorePopups popups={popups} lang={lang} />
       {/* Backend-driven sections (hero, banners...) come first, then the shortcuts. */}
       <DynamicSectionRenderer sections={sections} />
+      {isSectionsError && (
+        <div className="flex flex-wrap items-center justify-center gap-3" role="alert">
+          <p className="text-sm text-destructive">
+            {lang === 'ar' ? 'تعذر تحميل أقسام المتجر.' : 'Unable to load store sections.'}
+          </p>
+          <Button variant="outline" size="sm" onClick={loadMoreSections}>
+            {lang === 'ar' ? 'إعادة المحاولة' : 'Retry'}
+          </Button>
+        </div>
+      )}
+      {isLoading && sections.length > 0 && (
+        <p className="text-center text-sm text-muted-foreground" role="status" aria-live="polite">
+          {lang === 'ar' ? 'جارٍ تحميل الأقسام...' : 'Loading more sections...'}
+        </p>
+      )}
+      {!isSectionsError &&
+        currentSectionState.page < (sectionPagination?.pages ?? 1) && (
+          <div className="flex justify-center">
+            <Button variant="outline" onClick={loadMoreSections} disabled={isLoading}>
+              {isLoading
+                ? lang === 'ar'
+                  ? 'جارٍ تحميل الأقسام...'
+                  : 'Loading sections...'
+                : lang === 'ar'
+                  ? 'تحميل المزيد من الأقسام'
+                  : 'Load more sections'}
+            </Button>
+          </div>
+        )}
 
       <ShortcutsBar lang={lang} />
 

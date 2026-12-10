@@ -4,9 +4,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
 /* Page title block used by every list page, so headings look and read the same everywhere. */
-export function PageHeader({ title, description, children, className }) {
+export function PageHeader({ title, description, children, className, dir }) {
   return (
     <header
+      dir={dir}
       className={cn(
         'flex flex-col gap-4 border-b pb-6 md:flex-row md:items-end md:justify-between',
         className,

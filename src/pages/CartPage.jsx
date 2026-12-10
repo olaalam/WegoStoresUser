@@ -41,7 +41,7 @@ export function CartPage() {
   const itemCount = items.reduce((sum, i) => sum + i.quantity, 0)
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-3">
+    <div className="black-template-cart grid items-start gap-8 lg:grid-cols-3">
       <section className="space-y-4 lg:col-span-2" aria-labelledby="cart-title">
         <div className="flex items-end justify-between gap-3">
           <div>
@@ -57,7 +57,7 @@ export function CartPage() {
         <ul className="space-y-3">
           {items.map((item) => (
             <li key={item.id} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-left-2 motion-safe:duration-300">
-              <Card className="transition-shadow hover:shadow-md">
+              <Card className="black-template-cart-item transition-shadow hover:shadow-md">
                 <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
                   <Link
                     to={item.product_id ? `/products/${item.product_id}` : '/bundles'}
@@ -145,7 +145,7 @@ export function CartPage() {
         </ul>
       </section>
 
-      <aside className="lg:sticky lg:top-24" aria-label="Order summary">
+      <aside className="black-template-order-summary lg:sticky lg:top-24" aria-label="Order summary">
         <Card className="rounded-2xl">
           <CardHeader>
             <CardTitle>Order summary</CardTitle>

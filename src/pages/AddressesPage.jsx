@@ -26,8 +26,10 @@ export function AddressesPage() {
   })
 
   const { data: citiesRes } = useGet({
-    queryKey: ['cities'],
-    url: ENDPOINTS.storefront.cities,
+    queryKey: ['lookups', 'cities'],
+    url: ENDPOINTS.lookups.cities,
+    includeLangParam: false,
+    acceptLanguageHeader: true,
   })
 
   const {
@@ -54,9 +56,11 @@ export function AddressesPage() {
   const selectedCityId = watch('city_id')
 
   const { data: zonesRes } = useGet({
-    queryKey: ['zones', selectedCityId],
-    url: ENDPOINTS.storefront.zones,
+    queryKey: ['lookups', 'zones', selectedCityId],
+    url: ENDPOINTS.lookups.zones,
     params: selectedCityId ? { city_id: selectedCityId } : undefined,
+    includeLangParam: false,
+    acceptLanguageHeader: true,
     enabled: Boolean(selectedCityId),
   })
 
@@ -212,7 +216,7 @@ export function AddressesPage() {
         <CardHeader>
           <CardTitle>{editingId ? 'Edit Address' : 'Add New Address'}</CardTitle>
           <CardDescription>
-            Cities & zones load dynamically from /api/user/cities and /zones.
+            Cities and zones load from /api/user/lookups/cities and /lookups/zones.
           </CardDescription>
         </CardHeader>
         <CardContent>
