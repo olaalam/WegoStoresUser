@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Camera, CircleUserRound, LoaderCircle, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -66,8 +66,12 @@ function ProfileForm({ profile, token }) {
     password: '',
   })
   const [imageFile, setImageFile] = useState(null)
-  const [imageUrl, setImageUrl] = useState('')
   const [removeImage, setRemoveImage] = useState(false)
+  const [imagePreview, setImagePreview] = useState(profile.image || '')
+
+  useEffect(() => () => {
+    if (imagePreview.startsWith('blob:')) URL.revokeObjectURL(imagePreview)
+  }, [imagePreview])
 
   const updateProfile = useMutation({
     url: ENDPOINTS.profile.update,
@@ -109,8 +113,7 @@ function ProfileForm({ profile, token }) {
       return
     }
 
-    if (imageUrl.trim()) values.image = imageUrl.trim()
-    else if (removeImage) values.image = null
+    if (removeImage) values.image = null
     updateProfile.mutate(values)
   }
 
@@ -122,27 +125,56 @@ function ProfileForm({ profile, token }) {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-5">
-          {profile?.image && !removeImage && !imageFile && (
-            <div className="flex items-center gap-4">
-              <img
-                src={profile.image}
-                alt=""
-                className="size-20 rounded-full border object-cover"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                className="gap-2"
-                onClick={() => {
-                  setRemoveImage(true)
-                  setImageUrl('')
-                }}
-              >
-                <Trash2 className="size-4" />
-                Remove photo
-              </Button>
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex size-24 items-center justify-center overflow-hidden rounded-full border bg-muted">
+              {imagePreview ? (
+                <img src={imagePreview} alt="Profile preview" className="size-full object-cover" />
+              ) : (
+                <CircleUserRound className="size-10 text-muted-foreground" />
+              )}
             </div>
-          )}
+            <Label htmlFor="profile-image">Profile image</Label>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Input
+                id="profile-image"
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] || null
+                  setImageFile(file)
+                  setImagePreview(file ? URL.createObjectURL(file) : profile.image || '')
+                  setRemoveImage(false)
+                  event.target.value = ''
+                }}
+              />
+              <label
+                htmlFor="profile-image"
+                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border bg-background px-3 text-sm font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+              >
+                <Camera className="size-4" />
+                Choose image
+              </label>
+              {profile.image && !removeImage && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="gap-2"
+                  onClick={() => {
+                    setRemoveImage(true)
+                    setImageFile(null)
+                    setImagePreview('')
+                  }}
+                >
+                  <Trash2 className="size-4" />
+                  Remove image
+                </Button>
+              )}
+            </div>
+            {removeImage && (
+              <p className="text-xs text-muted-foreground">Your current image will be removed.</p>
+            )}
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -187,34 +219,6 @@ function ProfileForm({ profile, token }) {
               <p className="text-xs text-muted-foreground">
                 Leave blank to keep your current password.
               </p>
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="profile-image">New photo (optional)</Label>
-              <Input
-                id="profile-image"
-                type="file"
-                accept="image/*"
-                onChange={(event) => {
-                  setImageFile(event.target.files?.[0] || null)
-                  setRemoveImage(false)
-                  setImageUrl('')
-                }}
-              />
-              <Label htmlFor="profile-image-url">Or photo URL</Label>
-              <Input
-                id="profile-image-url"
-                type="url"
-                placeholder="https://example.com/photo.jpg"
-                value={imageUrl}
-                onChange={(event) => {
-                  setImageUrl(event.target.value)
-                  setImageFile(null)
-                  setRemoveImage(false)
-                }}
-              />
-              {removeImage && (
-                <p className="text-xs text-muted-foreground">Your current photo will be removed.</p>
-              )}
             </div>
           </div>
 
