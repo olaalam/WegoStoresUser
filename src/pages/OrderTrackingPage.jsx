@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { RefundRequestDialog } from '@/components/refunds/RefundRequestDialog'
+import { PendingOrderActions } from '@/components/orders/PendingOrderActions'
 import { useGet, useMutation, useSiteConfig } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
 import { formatPrice } from '@/lib/formatters'
@@ -197,7 +198,12 @@ export function OrderTrackingPage() {
                     Carrier: {displayOrder.carrier} • Tracking: {displayOrder.trackingCode || 'Pending'}
                   </CardDescription>
                 </div>
-                <Badge className="capitalize">{displayOrder.status}</Badge>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge className="capitalize">{displayOrder.status}</Badge>
+                  {token && displayOrder.status === 'pending' && order?.id && (
+                    <PendingOrderActions order={order} />
+                  )}
+                </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-5">

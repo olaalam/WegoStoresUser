@@ -84,10 +84,34 @@ The response includes totals, payment details, delivery address, shipping state/
 and product attributes. `404` is returned if the order does not belong to the customer,
 does not exist, or has state `faild`.
 
+## Edit or cancel a pending order
+
+`PUT /api/user/orders/:id` uses the authenticated customer token and accepts an order UUID
+or order number. Only orders with status `pending` can be edited or canceled.
+
+For edits, send one or more of `items`, `address_id`, `shiping`, `shiping_price`,
+`payment_method`, `payment_method_id`, or `receipt`. Sending `items` replaces the order's
+items; each item must include a product or bundle ID and a quantity of at least one.
+The backend recalculates totals and stock transactionally. Online-payment orders cannot
+be edited. A manual payment method requires a receipt.
+
+To cancel, send only:
+
+```json
+{
+  "status": "canceled",
+  "reject_reason": "Optional cancellation reason"
+}
+```
+
+Edits and cancellations are available from the authenticated order-tracking details
+view while the order is pending.
+
 ## Frontend usage
 
 - `ENDPOINTS.orders.list`
 - `ENDPOINTS.orders.detail(id)`
+- `ENDPOINTS.orders.update(id)`
 - `/orders`
 - `/order-tracking/:orderNumber`
 

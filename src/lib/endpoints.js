@@ -66,6 +66,7 @@ export const ENDPOINTS = {
   orders: {
     list: '/orders',
     detail: (id) => `/orders/${encodeURIComponent(id)}`,
+    update: (id) => `/orders/${encodeURIComponent(id)}`,
     rate: '/orders/rate',
     // Legacy public tracking endpoint. Keep for guest/order-number tracking.
     track: (orderId) => `/orders/track/${encodeURIComponent(orderId)}`,
