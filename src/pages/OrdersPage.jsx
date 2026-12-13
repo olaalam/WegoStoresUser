@@ -129,7 +129,7 @@ export function OrdersPage() {
                   )}
                 </div>
                 <Button variant="outline" asChild>
-                  <Link to={`/order-tracking/${encodeURIComponent(order.id)}`}>
+                  <Link to={`/order-tracking/${encodeURIComponent(order.order_number)}`}>
                     View details
                   </Link>
                 </Button>

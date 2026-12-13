@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { CheckCircle2, Clock, PackageCheck, Search, Star, Truck } from 'lucide-react'
+import { CheckCircle2, Clock, Copy, PackageCheck, Search, Star, Truck } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -25,10 +26,23 @@ export function OrderTrackingPage() {
   const [selectedRating, setSelectedRating] = useState(0)
   const [ratingComment, setRatingComment] = useState('')
 
-  const customerOrderQuery = useGet({
-    queryKey: ['customer-order', activeOrderNumber],
-    url: ENDPOINTS.orders.detail(activeOrderNumber),
+  const customerOrderSearchQuery = useGet({
+    queryKey: ['customer-order-search', activeOrderNumber],
+    url: ENDPOINTS.orders.list,
+    params: { page: 1, limit: 10, search: activeOrderNumber },
     enabled: Boolean(token && activeOrderNumber),
+  })
+
+  const matchingCustomerOrder = customerOrderSearchQuery.data?.orders?.find(
+    (customerOrder) => String(customerOrder.order_number) === activeOrderNumber,
+  )
+
+  const customerOrderQuery = useGet({
+    queryKey: ['customer-order', matchingCustomerOrder?.id],
+    url: matchingCustomerOrder?.id
+      ? ENDPOINTS.orders.detail(matchingCustomerOrder.id)
+      : '',
+    enabled: Boolean(token && matchingCustomerOrder?.id),
   })
 
   const guestTrackingQuery = useGet({
@@ -37,9 +51,19 @@ export function OrderTrackingPage() {
     enabled: Boolean(!token && activeOrderNumber),
   })
 
-  const isLoading = token ? customerOrderQuery.isLoading : guestTrackingQuery.isLoading
-  const isError = token ? customerOrderQuery.isError : guestTrackingQuery.isError
-  const order = token ? customerOrderQuery.data?.order : guestTrackingQuery.data
+  const isLoading = token
+    ? customerOrderSearchQuery.isLoading || Boolean(matchingCustomerOrder && customerOrderQuery.isLoading)
+    : guestTrackingQuery.isLoading
+  const isError = token
+    ? customerOrderSearchQuery.isError
+      || Boolean(activeOrderNumber && customerOrderSearchQuery.isSuccess && !matchingCustomerOrder)
+      || Boolean(matchingCustomerOrder && customerOrderQuery.isError)
+    : guestTrackingQuery.isError
+  const order = token
+    ? customerOrderQuery.data?.order
+    : guestTrackingQuery.data?.order
+      ?? guestTrackingQuery.data?.data?.order
+      ?? guestTrackingQuery.data
   const existingRating = order?.rate != null ? Number(order.rate) : null
   const existingComment = order?.comment || ''
   const ratingValue = existingRating || selectedRating
@@ -49,43 +73,43 @@ export function OrderTrackingPage() {
     method: 'post',
     invalidateKeys: [
       ['orders'],
-      ['customer-order', activeOrderNumber],
+      ['customer-order', matchingCustomerOrder?.id],
     ],
     successMessage: 'Order rated successfully',
   })
-  const displayOrder = token && order
+  const displayOrder = order
     ? {
         ...order,
-        orderNumber: order.order_number,
-        carrier: order.shiping || 'Standard courier',
-        trackingCode: order.shipping_tracking_number,
-        status: order.status,
-        shippingAddress: {
+        orderNumber: order.order_number ?? order.orderNumber,
+        carrier: order.shiping || order.carrier || 'Standard courier',
+        trackingCode: order.shipping_tracking_number ?? order.trackingCode,
+        shippingAddress: order.shippingAddress || {
           fullName: order.customer_name,
           address: [
             order.address?.building_num,
             order.address?.street,
             order.address?.address,
           ].filter(Boolean).join(', '),
-          city: order.address?.city?.name,
-          zone: order.address?.zone?.name,
-          mapUrl: order.address?.map_url,
+          city: order.address?.city?.name ?? order.address?.city,
+          zone: order.address?.zone?.name ?? order.address?.zone,
+          mapUrl: order.address?.map_url ?? order.address?.mapUrl,
         },
-        items: (order.products || []).map((item) => ({
-          id: item.id,
-          title: item.name,
+        items: (order.items?.length ? order.items : order.products || []).map((item) => ({
+          ...item,
+          id: item.id ?? item.product_id,
+          title: item.title ?? item.name,
           quantity: item.quantity,
-          price: item.final_price,
+          price: item.price ?? item.final_price,
         })),
-        final_price: order.final_price,
-        steps: [
+        final_price: order.final_price ?? order.total,
+        steps: order.steps || [
           { key: 'pending', label: 'Order placed', completed: true, current: order.status === 'pending' },
           { key: 'approve', label: 'Order approved', completed: order.status !== 'pending' && order.status !== 'reject' && order.status !== 'canceled', current: order.status === 'approve' },
           { key: 'shipping', label: 'Out for delivery', completed: order.status === 'delivered' || order.shiping_status === 'delivered', current: order.status === 'out_for_deliver' || order.shiping_status === 'out_for_delivery' || order.shiping_status === 'out_for_deliver' },
           { key: 'delivered', label: 'Delivered', completed: order.status === 'delivered' || order.shiping_status === 'delivered', current: order.status === 'delivered' || order.shiping_status === 'delivered' },
         ],
       }
-    : order
+    : null
 
   const handleTrackSubmit = (e) => {
     e.preventDefault()
@@ -144,7 +168,31 @@ export function OrderTrackingPage() {
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <CardTitle>Order {displayOrder.orderNumber}</CardTitle>
+                  <CardTitle className="flex items-center gap-1.5">
+                    <span>Order {displayOrder.orderNumber}</span>
+                    {displayOrder.orderNumber != null && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Copy order number"
+                        title="Copy order number"
+                        onClick={async () => {
+                          try {
+                            if (!navigator.clipboard?.writeText) {
+                              throw new Error('Clipboard access is unavailable')
+                            }
+                            await navigator.clipboard.writeText(String(displayOrder.orderNumber))
+                            toast.success('Order number copied')
+                          } catch (error) {
+                            toast.error(error.message || 'Could not copy order number')
+                          }
+                        }}
+                      >
+                        <Copy aria-hidden="true" />
+                      </Button>
+                    )}
+                  </CardTitle>
                   <CardDescription>
                     Carrier: {displayOrder.carrier} • Tracking: {displayOrder.trackingCode || 'Pending'}
                   </CardDescription>
@@ -289,7 +337,7 @@ export function OrderTrackingPage() {
             </Card>
           )}
 
-          {token && displayOrder && (
+          {displayOrder && (
             <Card className="md:col-span-3">
               <CardHeader>
                 <CardTitle className="text-base">Refunds</CardTitle>

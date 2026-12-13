@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ExternalLink, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import MapComponent from '@/components/Maps/MapComponent'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -32,13 +33,7 @@ export function AddressesPage() {
     acceptLanguageHeader: true,
   })
 
-  const {
-    register,
-    watch,
-    reset,
-    handleSubmit,
-    formState: { errors },
-  } = useForm({
+  const form = useForm({
     resolver: zodResolver(addressSchema),
     defaultValues: {
       city_id: '',
@@ -53,7 +48,24 @@ export function AddressesPage() {
     },
   })
 
+  const {
+    register,
+    watch,
+    reset,
+    handleSubmit,
+    formState: { errors },
+  } = form
+
   const selectedCityId = watch('city_id')
+  const selectedLat = watch('lat')
+  const selectedLng = watch('lng')
+  const selectedLocation = useMemo(
+    () => ({
+      lat: Number(selectedLat) || 30.0444,
+      lng: Number(selectedLng) || 31.2357,
+    }),
+    [selectedLat, selectedLng],
+  )
 
   const { data: zonesRes } = useGet({
     queryKey: ['lookups', 'zones', selectedCityId],
@@ -253,7 +265,7 @@ export function AddressesPage() {
 
             <div className="space-y-1">
               <Label htmlFor="address">Address</Label>
-              <Input id="address" {...register('address')} placeholder="14 Abbas El Akkad St" />
+              <MapComponent selectedLocation={selectedLocation} form={form} />
               {errors.address && (
                 <p className="text-xs text-destructive">{errors.address.message}</p>
               )}

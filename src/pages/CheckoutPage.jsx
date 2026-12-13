@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { UploadCloud } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
+import MapComponent from '@/components/Maps/MapComponent'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -87,6 +88,13 @@ export function CheckoutPage() {
   const zones = (zonesRes?.zones || []).filter(
     (z) => !z.city_id || String(z.city_id) === String(guestForm.city_id),
   )
+  const guestMapLocation = useMemo(
+    () => ({
+      lat: Number(guestForm.lat) || 30.0444,
+      lng: Number(guestForm.lng) || 31.2357,
+    }),
+    [guestForm.lat, guestForm.lng],
+  )
 
   const paymentOptions = useMemo(() => {
     const dynamicOpts = paymentMethods.map((pm) => ({
@@ -153,12 +161,12 @@ export function CheckoutPage() {
         window.location.assign(data.payment_url)
         return
       }
-      const orderId = data?.order?.id
-      if (!orderId) {
-        toast.error('Order was created but no order ID was returned')
+      const orderNumber = data?.order?.order_number
+      if (orderNumber == null) {
+        toast.error('Order was created but no order number was returned')
         return
       }
-      navigate(`/order-tracking/${encodeURIComponent(orderId)}`)
+      navigate(`/order-tracking/${encodeURIComponent(orderNumber)}`)
     },
   })
 
@@ -168,6 +176,10 @@ export function CheckoutPage() {
       [field]: value,
       ...(field === 'city_id' ? { zone_id: '' } : {}),
     }))
+  }
+  const guestAddressForm = {
+    watch: (field) => guestForm[field],
+    setValue: (field, value) => updateGuestField(field, value),
   }
 
   const handlePlaceOrder = (e) => {
@@ -410,10 +422,9 @@ export function CheckoutPage() {
 
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label htmlFor="address">Address *</Label>
-                  <Input
-                    id="address"
-                    value={guestForm.address}
-                    onChange={(e) => updateGuestField('address', e.target.value)}
+                  <MapComponent
+                    selectedLocation={guestMapLocation}
+                    form={guestAddressForm}
                   />
                 </div>
 

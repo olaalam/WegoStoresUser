@@ -89,7 +89,7 @@ does not exist, or has state `faild`.
 - `ENDPOINTS.orders.list`
 - `ENDPOINTS.orders.detail(id)`
 - `/orders`
-- `/order-tracking/:orderId`
+- `/order-tracking/:orderNumber`
 
 Supported order status filters are `pending`, `approve`, `reject`, `canceled`,
 `returned`, `out_for_deliver`, and `delivered`.
