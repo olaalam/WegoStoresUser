@@ -337,7 +337,7 @@ export function OrderTrackingPage() {
             </Card>
           )}
 
-          {displayOrder && (
+          {displayOrder?.status === 'delivered' && (
             <Card className="md:col-span-3">
               <CardHeader>
                 <CardTitle className="text-base">Refunds</CardTitle>
