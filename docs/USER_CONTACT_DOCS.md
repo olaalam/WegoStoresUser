@@ -28,10 +28,10 @@ Example:
 
 ```json
 {
-  "f_name": "rerestore",
+  "f_name": "ahmed",
   "l_name": "Ali",
   "phone": "01012345678",
-  "email": "rerestore@example.com",
+  "email": "ahmed@example.com",
   "title": "Product inquiry",
   "message": "Is this product currently available?"
 }

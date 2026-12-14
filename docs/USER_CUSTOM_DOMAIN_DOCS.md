@@ -4,9 +4,9 @@ The storefront supports wildcard subdomains and custom domains.
 
 ## Tenant detection
 
-- Query parameter: `?subdomain=rerestore`
-- Wildcard host: `rerestore.wegostores.com`
-- Local wildcard host: `rerestore.localhost`
+- Query parameter: `?subdomain=ahmed`
+- Wildcard host: `ahmed.wegostores.com`
+- Local wildcard host: `ahmed.localhost`
 - Custom domain: `myshop.com`
 
 ## API headers
@@ -14,7 +14,7 @@ The storefront supports wildcard subdomains and custom domains.
 Wildcard subdomains send:
 
 ```text
-x-subdomain: rerestore
+x-subdomain: ahmed
 ```
 
 Custom domains send:
@@ -34,7 +34,7 @@ For wildcard domains, configure:
 ```env
 VITE_API_URL=https://api-{subdomain}.wegostores.com/api
 VITE_ROOT_DOMAIN=wegostores.com
-VITE_SUBDOMAIN=rerestore
+VITE_SUBDOMAIN=ahmed
 ```
 
 For custom domains, configure a shared API base:

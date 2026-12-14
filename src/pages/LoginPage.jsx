@@ -128,7 +128,7 @@ export function LoginPage() {
                   id="email"
                   type="email"
                   {...register('email')}
-                  placeholder="rerestore@example.com"
+                  placeholder="ahmed@example.com"
                 />
                 {errors.email && (
                   <p className="text-xs text-destructive">{errors.email.message}</p>
@@ -193,7 +193,7 @@ export function LoginPage() {
                   required
                   value={recoveryEmail}
                   onChange={(event) => setRecoveryEmail(event.target.value)}
-                  placeholder="rerestore@example.com"
+                  placeholder="ahmed@example.com"
                 />
               </div>
               <Button type="submit" className="w-full" disabled={forgotPasswordMutation.isPending}>

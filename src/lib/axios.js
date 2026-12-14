@@ -18,7 +18,7 @@ export function resolveApiBaseUrl(subdomain = resolveSubdomain()) {
   ).trim()
 
   const customDomain = resolveCustomDomain()
-  const activeSubdomain = subdomain || 'rerestore'
+  const activeSubdomain = subdomain || 'ahmed'
 
   if (customDomain) {
     const sharedApiUrl = (
@@ -33,7 +33,7 @@ export function resolveApiBaseUrl(subdomain = resolveSubdomain()) {
   return resolveApiBaseUrlFromTemplate(rawTemplate, activeSubdomain)
 }
 
-function resolveApiBaseUrlFromTemplate(rawTemplate, activeSubdomain = 'rerestore') {
+function resolveApiBaseUrlFromTemplate(rawTemplate, activeSubdomain = 'ahmed') {
   const interpolated = rawTemplate
     .replace(/\{subdomain\}/gi, activeSubdomain)
     .replace(/\$\{subdomain\}/gi, activeSubdomain)

@@ -88,7 +88,7 @@ export function SignupPage() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="name">Full Name</Label>
-              <Input id="name" {...register('name')} placeholder="rerestore Ali" />
+              <Input id="name" {...register('name')} placeholder="ahmed Ali" />
               {errors.name && (
                 <p className="text-xs text-destructive">{errors.name.message}</p>
               )}
@@ -109,7 +109,7 @@ export function SignupPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" {...register('email')} placeholder="rerestore@example.com" />
+              <Input id="email" type="email" {...register('email')} placeholder="ahmed@example.com" />
               {errors.email && (
                 <p className="text-xs text-destructive">{errors.email.message}</p>
               )}
