@@ -25,6 +25,7 @@ export function CategoriesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [page, setPage] = useState(1)
   const [searchTerm, setSearchTerm] = useState('')
+  const [categorySearch, setCategorySearch] = useState('')
   const [sortBy, setSortBy] = useState('default')
   const [featuredOnly, setFeaturedOnly] = useState(false)
   const [maxPrice, setMaxPrice] = useState(null)
@@ -37,9 +38,13 @@ export function CategoriesPage() {
   const wishlist = useCartStore((state) => state.wishlist)
 
   const { data: catResponse, isLoading: categoriesLoading } = useGet({
-    queryKey: ['categories-all', featuredOnly ? 'featured' : 'all'],
+    queryKey: ['categories-all', featuredOnly ? 'featured' : 'all', categorySearch],
     url: featuredOnly ? ENDPOINTS.storefront.featuredCategories : ENDPOINTS.storefront.categories,
-    params: { page: 1, limit: 50 },
+    params: {
+      page: 1,
+      limit: 50,
+      search: categorySearch.trim() || undefined,
+    },
   })
 
   const categories = useMemo(() => normalizeCategoryList(catResponse), [catResponse])
@@ -50,9 +55,7 @@ export function CategoriesPage() {
   )
   const resolvedCategoryId =
     selectedCategory?.id ??
-    (activeCategoryId !== 'all' && !categoriesLoading && categories.length === 0
-      ? activeCategoryId
-      : null)
+    (activeCategoryId !== 'all' && !categoriesLoading ? activeCategoryId : null)
 
   const { data: prodResponse, isLoading, isError, refetch } = useGet({
     queryKey: ['category-products', activeCategoryId, page, searchTerm],
@@ -248,6 +251,20 @@ export function CategoriesPage() {
             >
               {isAr ? 'المميزة' : 'Featured'}
             </Button>
+          </div>
+          <div className="relative mt-3">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={categorySearch}
+              onChange={(event) => setCategorySearch(event.target.value)}
+              placeholder={isAr ? 'ابحث عن تصنيف' : 'Search categories'}
+              aria-label={isAr ? 'البحث عن التصنيفات' : 'Search categories'}
+              className="pl-9"
+            />
           </div>
           <nav className="black-template-category-nav" aria-label={isAr ? 'التصنيفات' : 'Categories'}>
             <Button

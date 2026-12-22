@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Flame, Percent, Tag } from 'lucide-react'
+import { Flame, Percent, Search, Tag } from 'lucide-react'
 import { ProductCard } from '@/components/ecommerce/ProductCard'
 import {
   EmptyState,
@@ -9,6 +9,7 @@ import {
   StaggerItem,
 } from '@/components/ecommerce/StoreKit'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Input } from '@/components/ui/input'
 import { useGet } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
 import { normalizeProductList } from '@/lib/normalizers'
@@ -35,11 +36,16 @@ function OfferList({ query, products, page, setPage, emptyText }) {
 export function OffersPage() {
   const [flashPage, setFlashPage] = useState(1)
   const [discountPage, setDiscountPage] = useState(1)
+  const [flashSearch, setFlashSearch] = useState('')
 
   const flashQuery = useGet({
-    queryKey: ['offers-flash-discounts', flashPage],
+    queryKey: ['offers-flash-discounts', flashPage, flashSearch],
     url: ENDPOINTS.products.flashDiscounts,
-    params: { page: flashPage, limit: 12 },
+    params: {
+      page: flashPage,
+      limit: 12,
+      search: flashSearch.trim() || undefined,
+    },
   })
   const discountQuery = useGet({
     queryKey: ['offers-discounts', discountPage],
@@ -80,6 +86,23 @@ export function OffersPage() {
         </TabsList>
 
         <TabsContent value="flash" className="pt-5">
+          <div className="relative mb-5 max-w-md">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={flashSearch}
+              onChange={(event) => {
+                setFlashSearch(event.target.value)
+                setFlashPage(1)
+              }}
+              placeholder="Search flash deals"
+              aria-label="Search flash deals"
+              className="pl-9"
+            />
+          </div>
           <OfferList
             query={flashQuery}
             products={flashProducts}

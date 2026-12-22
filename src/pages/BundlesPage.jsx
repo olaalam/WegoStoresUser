@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Package, PackageX, ShoppingCart } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Package, PackageX, Search, ShoppingCart } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCart, useGet, useSiteConfig } from '@/hooks'
 import { ENDPOINTS } from '@/lib/endpoints'
@@ -285,6 +287,7 @@ function BundleDetails({ bundle, lang, currency, addItem, isMutating }) {
 
 export function BundlesPage() {
   const { id } = useParams()
+  const [searchTerm, setSearchTerm] = useState('')
   const lang = useLocaleStore((state) => state.lang)
   const { addItem, isMutating } = useCart()
   const { data: siteConfig } = useSiteConfig()
@@ -292,9 +295,13 @@ export function BundlesPage() {
   const isArabic = lang === 'ar'
 
   const listQuery = useGet({
-    queryKey: ['bundles'],
+    queryKey: ['bundles', searchTerm],
     url: ENDPOINTS.products.bundles,
-    params: { page: 1, limit: 50 },
+    params: {
+      page: 1,
+      limit: 50,
+      search: searchTerm.trim() || undefined,
+    },
     enabled: !id,
   })
   const detailQuery = useGet({
@@ -365,6 +372,21 @@ export function BundlesPage() {
           </p>
         )}
       </header>
+
+      <div className="relative max-w-md">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <Input
+          type="search"
+          value={searchTerm}
+          onChange={(event) => setSearchTerm(event.target.value)}
+          placeholder={isArabic ? 'ابحث عن باقة' : 'Search bundles'}
+          aria-label={isArabic ? 'البحث عن الباقات' : 'Search bundles'}
+          className="pl-9"
+        />
+      </div>
 
       {bundles.length === 0 ? (
         <EmptyBundles lang={lang} />
