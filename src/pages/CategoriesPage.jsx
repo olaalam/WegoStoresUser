@@ -55,12 +55,13 @@ export function CategoriesPage() {
       : null)
 
   const { data: prodResponse, isLoading, isError, refetch } = useGet({
-    queryKey: ['category-products', activeCategoryId, page],
+    queryKey: ['category-products', activeCategoryId, page, searchTerm],
     url: ENDPOINTS.products.list,
     enabled: activeCategoryId === 'all' || Boolean(resolvedCategoryId),
     params: {
       page,
       limit: 12,
+      search: searchTerm.trim() || undefined,
       ...(activeCategoryId !== 'all' && resolvedCategoryId ? { category_id: resolvedCategoryId } : {}),
     },
   })
@@ -77,17 +78,15 @@ export function CategoriesPage() {
   )
 
   const products = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase()
     const filtered = listedProducts.filter(
       (p) =>
-        p.name.toLowerCase().includes(term) &&
         (!showWishlistOnly || wishlist.includes(p.id)) &&
         (maxPrice === null || p.final_price <= maxPrice),
     )
     if (sortBy === 'price-asc') return [...filtered].sort((a, b) => a.final_price - b.final_price)
     if (sortBy === 'price-desc') return [...filtered].sort((a, b) => b.final_price - a.final_price)
     return filtered
-  }, [listedProducts, searchTerm, showWishlistOnly, wishlist, maxPrice, sortBy])
+  }, [listedProducts, showWishlistOnly, wishlist, maxPrice, sortBy])
 
   const goToCategory = (id) => {
     setPage(1)

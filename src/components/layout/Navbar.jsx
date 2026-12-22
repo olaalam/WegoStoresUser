@@ -183,6 +183,7 @@ export function Navbar({ themeName }) {
     if (!query) return
     navigate(`/products?search=${encodeURIComponent(query)}`)
     setSearchTerm('')
+    setMobileOpen(false)
   }
 
   return (
@@ -226,6 +227,25 @@ export function Navbar({ themeName }) {
               <SheetHeader className="black-template-mobile-menu-header border-b p-5 text-start">
                 <SheetTitle className="black-template-mobile-menu-wordmark capitalize">{brandTitle}</SheetTitle>
               </SheetHeader>
+
+              <form
+                className="flex items-center gap-2 border-b px-4 py-3"
+                role="search"
+                onSubmit={submitSearch}
+              >
+                <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  placeholder={lang === 'ar' ? 'ابحث عن المنتجات...' : 'Search for products...'}
+                  aria-label={lang === 'ar' ? 'ابحث عن المنتجات' : 'Search for products'}
+                  className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+                />
+                <button type="submit" aria-label={lang === 'ar' ? 'بحث' : 'Search'} className="grid size-8 place-items-center rounded-md hover:bg-muted">
+                  <Search className="size-4" aria-hidden="true" />
+                </button>
+              </form>
 
               <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Main">
                 {links.map((item) => (
@@ -323,7 +343,7 @@ export function Navbar({ themeName }) {
           </nav>
         </div>
 
-        <form className="black-template-search hidden" role="search" onSubmit={submitSearch}>
+        <form className="black-template-search hidden md:flex" role="search" onSubmit={submitSearch}>
           <input
             type="search"
             value={searchTerm}

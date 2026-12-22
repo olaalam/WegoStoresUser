@@ -15,17 +15,13 @@ export function BrandsPage() {
   const [featuredOnly, setFeaturedOnly] = useState(false)
 
   const { data, isLoading } = useGet({
-    queryKey: ['brands', page, featuredOnly ? 'featured' : 'all'],
+    queryKey: ['brands', page, featuredOnly ? 'featured' : 'all', search],
     url: featuredOnly ? ENDPOINTS.storefront.featuredBrands : ENDPOINTS.storefront.brands,
-    params: { page, limit: 12 },
+    params: { page, limit: 12, search: search.trim() || undefined },
   })
 
   const pagination = data?.pagination
-  const brands = useMemo(() => {
-    const list = data?.brands || []
-    const term = search.trim().toLowerCase()
-    return term ? list.filter((b) => b.name?.toLowerCase().includes(term)) : list
-  }, [data, search])
+  const brands = useMemo(() => data?.brands || [], [data])
 
   return (
     <div className="space-y-8">
@@ -38,7 +34,10 @@ export function BrandsPage() {
           <Input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(1)
+            }}
             placeholder="Search brands on this page"
             aria-label="Search brands"
             className="pl-9"

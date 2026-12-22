@@ -20,41 +20,34 @@ import { normalizeProductList } from '@/lib/normalizers'
 export function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const routeSearchTerm = searchParams.get('search') || ''
-  const [searchState, setSearchState] = useState(() => ({
-    routeTerm: routeSearchTerm,
-    value: routeSearchTerm,
-  }))
-  const searchTerm =
-    searchState.routeTerm === routeSearchTerm ? searchState.value : routeSearchTerm
+  const searchTerm = routeSearchTerm
   const [sortBy, setSortBy] = useState('default')
 
-  const setSearchTerm = (value) => setSearchState({ routeTerm: routeSearchTerm, value })
+  const setSearchTerm = (value) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (value.trim()) next.set('search', value)
+      else next.delete('search')
+      return next
+    }, { replace: true })
+  }
   const clearSearch = () => {
     setSearchTerm('')
-    if (routeSearchTerm) {
-      setSearchParams((current) => {
-        const next = new URLSearchParams(current)
-        next.delete('search')
-        return next
-      }, { replace: true })
-    }
   }
 
   const { data: prodResponse, isLoading, isError, refetch } = useGet({
-    queryKey: ['public-products'],
+    queryKey: ['public-products', searchTerm],
     url: ENDPOINTS.products.publicList,
     client: publicApi,
+    params: { search: searchTerm || undefined },
   })
 
   const products = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase()
-    const filtered = normalizeProductList(prodResponse).filter((p) =>
-      p.name.toLowerCase().includes(term),
-    )
+    const filtered = normalizeProductList(prodResponse)
     if (sortBy === 'price-asc') return [...filtered].sort((a, b) => a.final_price - b.final_price)
     if (sortBy === 'price-desc') return [...filtered].sort((a, b) => b.final_price - a.final_price)
     return filtered
-  }, [prodResponse, searchTerm, sortBy])
+  }, [prodResponse, sortBy])
 
   const hasFilters = Boolean(searchTerm)
 
