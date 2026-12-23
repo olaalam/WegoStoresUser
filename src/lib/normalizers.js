@@ -4,7 +4,7 @@ import { useLocaleStore } from '@/stores/useLocaleStore'
  * Resolves localized strings when the backend returns either a plain string,
  * an object `{ ar, en }`, or a JSON-serialized string `"{\"ar\":\"...\",\"en\":\"...\"}"`.
  */
-export function parseLocalizedText(value, lang = useLocaleStore.getState().lang || 'ar') {
+export function parseLocalizedText(value, lang = useLocaleStore.getState().lang || 'en') {
   if (value === null || value === undefined) return ''
 
   if (typeof value === 'object') {
@@ -33,7 +33,7 @@ export function parseLocalizedText(value, lang = useLocaleStore.getState().lang 
  * Normalizes product objects from `/api/user/products`, `/api/user/products/:id`,
  * and `/api/user/products/brand/:brand_id` into a consistent UI shape.
  */
-export function normalizeProduct(raw, lang = useLocaleStore.getState().lang || 'ar') {
+export function normalizeProduct(raw, lang = useLocaleStore.getState().lang || 'en') {
   if (!raw || typeof raw !== 'object') return null
 
   const price = Number(raw.price ?? 0)
@@ -148,7 +148,7 @@ export function normalizeProductList(data, lang) {
   return list.map((item) => normalizeProduct(item, lang)).filter(Boolean)
 }
 
-export function normalizeCategoryList(data, lang = useLocaleStore.getState().lang || 'ar') {
+export function normalizeCategoryList(data, lang = useLocaleStore.getState().lang || 'en') {
   const list = Array.isArray(data)
     ? data
     : Array.isArray(data?.categories)

@@ -18,7 +18,7 @@ export function formatPrice(amount, currency = 'EGP', locale) {
     ? null
     : useLocaleStore.getState().lang
       || (typeof document !== 'undefined' ? document.documentElement.lang : null)
-      || 'ar'
+      || 'en'
   const resolvedLocale = locale || (currentLang === 'en' ? 'en-US' : 'ar-EG')
 
   return new Intl.NumberFormat(resolvedLocale, {

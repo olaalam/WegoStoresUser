@@ -76,7 +76,7 @@ api.interceptors.request.use(
     const subdomain = resolveSubdomain()
   const customDomain = resolveCustomDomain()
     const token = getAuthToken()
-    const lang = useLocaleStore.getState().lang || 'ar'
+    const lang = useLocaleStore.getState().lang || 'en'
 
     config.baseURL = resolveApiBaseUrl(subdomain)
 
@@ -104,7 +104,7 @@ publicApi.interceptors.request.use(
   (config) => {
     const subdomain = resolveSubdomain()
     const customDomain = resolveCustomDomain()
-    const lang = useLocaleStore.getState().lang || 'ar'
+    const lang = useLocaleStore.getState().lang || 'en'
 
     config.baseURL = resolveApiBaseUrl(subdomain).replace(/\/user$/, '/public')
 

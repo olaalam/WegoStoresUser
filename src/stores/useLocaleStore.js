@@ -10,7 +10,7 @@ function applyDocumentDirection(lang) {
 export const useLocaleStore = create(
   persist(
     (set) => ({
-      lang: 'ar',
+      lang: 'en',
       setLang: (lang) => {
         applyDocumentDirection(lang)
         set({ lang })
